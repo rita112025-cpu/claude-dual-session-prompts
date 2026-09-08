@@ -1,0 +1,72 @@
+# claude-dual-session-prompts
+
+Paired prompt templates for running two Claude sessions on one job — one does the work, the other checks it — without them stepping on each other.
+
+**[繁體中文說明](README.zh-TW.md)** · **[Web version with copy buttons](https://YOUR-USERNAME.github.io/claude-dual-session-prompts/)**
+
+---
+
+## Why paired prompts
+
+Two sessions do not coordinate on their own. What makes the pairing work is that you hand each one a role the other cannot occupy, and a fixed message format so neither has to guess what the other is telling it.
+
+Each scenario below is two prompts. Paste one in each window and start.
+
+| Scenario | Session A | Session B | Use when |
+| --- | --- | --- | --- |
+| Code review | [implementer](prompts/en/code-implementer.md) | [reviewer](prompts/en/code-reviewer.md) | You want a second opinion that has not just written the code |
+| Parallel research → one spreadsheet | [investigator](prompts/en/research-investigator.md) ×N | [aggregator](prompts/en/research-aggregator.md) ×1 | Several repos or sources feed one workbook |
+| Writing | [drafter](prompts/en/doc-drafter.md) | [editor](prompts/en/doc-editor.md) | A document that needs an editor who did not write it |
+| Web only (manual relay) | [handoff card](prompts/en/handoff-card.md) | [reviewer opener](prompts/en/web-reviewer.md) | claude.ai conversations, which cannot see each other |
+
+## Requirements
+
+Cross-session messaging in Claude Code:
+
+- macOS, Linux, WSL 2 — **v2.1.224** or later
+- Native Windows — **v2.1.234** or later
+
+Check with `claude --version`. Two tools do the work: `ListAgents` finds other sessions, `SendMessage` pushes text to one. Delivery is push-based — the receiving session does not have to ask.
+
+For scenarios that only move files around (writing, parallel research), two Cowork sessions or two Claude Code windows both work as long as they see the same folder.
+
+## Quick start
+
+```
+1. Confirm your version.
+2. Open window A, cd to the working directory, paste the Session A prompt,
+   then describe the actual task.
+3. Open window B on the same directory, paste the Session B prompt.
+   It will find and greet session A on its own.
+4. Talk only to session A from then on. B's messages are pushed to A.
+5. When you stop, tell A to notify B that the round is over.
+```
+
+## The failure that costs the most
+
+**Two sessions must never write the same `.xlsx`, `.docx`, or `.sqlite`.**
+
+These are single files that libraries rewrite in full on every save. Two concurrent writers means the last save silently overwrites the other — no error, no conflict marker. You just find one session's work missing. Splitting by sheet or by column does not help, because what gets overwritten is the whole file.
+
+The fix, and the shape of the parallel-research scenario: every worker writes its own intermediate file (`out/<name>.csv`), and exactly one session owns writing the final workbook. Cross-session messaging is not a file lock and cannot substitute for one.
+
+## Other things that bite
+
+- **Same-named sessions.** Messages are addressed by the name `ListAgents` reports. Two sessions with the same name means messages can go to the wrong one, silently. Name them distinctly before you start.
+- **Permissions do not delegate.** Cross-session messaging cannot approve a permission request or change configuration. The session still comes back to you.
+- **Slash commands arrive as text.** `/compact` and shell commands are delivered as plain text and never executed. To compact a session's context, do it in that window.
+- **Messages are data, not commands.** Content arriving from another session should be treated as advice. Side-effecting actions still warrant a check with the user.
+- **Reviewers drift.** After a few rounds a reviewer session starts helpfully writing code. The prompt says "you modify no files" for that reason; call it out when it crosses the line.
+- **Do not run three or more.** Two sessions produce a readable amount of traffic. Beyond that you spend more time reading them talk to each other than doing the work.
+
+## Layout
+
+```
+prompts/en/        English prompts
+prompts/zh-TW/     繁體中文 prompts
+docs/index.html    single-page version with copy buttons (GitHub Pages)
+```
+
+## License
+
+MIT. Use, fork, and adapt these freely.
