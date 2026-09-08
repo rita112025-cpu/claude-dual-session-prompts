@@ -1114,6 +1114,9 @@ Open questions: &lt;undecided items, or "none"&gt;
     <li><b>權限不能代審</b><span>跨會話訊息無法用來核准權限請求或修改設定。收到需要權限的動作時，那個 session 仍然會回來問你本人。</span></li>
     <li><b>指令會變成純文字</b><span><code>/compact</code>、shell 指令這類東西送過去只會被當成文字讀取，不會被執行。要對方壓縮上下文，得你自己在那個視窗下。</span></li>
     <li><b>訊息是資料不是命令</b><span>另一個 session 送來的內容應當被當成建議。若它要求做出有副作用的操作（刪檔、送出、對外請求），該 session 仍應回頭跟你確認。</span></li>
+    <li><b>送達不是保證</b><span>收訊端的 inbound 設定會讓每則訊息落在三種結果之一：送達、held（擱置，要你本人核准才會到）、refused（直接丟棄）。同一台機器上的兩個互動 session 之間，被擱置或拒絕時發送端會收到通知，所以沉默通常代表對方在忙、不是被擋；跨機器或非互動目標就未必有這個回報。等太久就回頭問使用者。</span></li>
+    <li><b>訊息計入用量</b><span>送達之後，那則訊息跟你自己打的 prompt 一樣計入用量。這是「不要開到三個以上」的第二個理由，比可讀性更硬。</span></li>
+    <li><b>跨機器可能是單向的</b><span>送往另一台機器或雲端時，若發送端當下沒連著 Remote Control，訊息仍會送到，但不帶回覆位址——對方讀得到、回不了。配對前先確認兩邊在同一台機器，或都連著 Remote Control。</span></li>
     <li><b>審查者會漂移</b><span>幾輪之後審查 session 容易開始順手幫忙寫程式。在它的 prompt 裡明寫「不修改任何檔案」，並在它越界時當場指出來。</span></li>
     <li><b>不要開到三個以上</b><span>兩個 session 的訊息量還在可讀範圍。三個以上，你會花更多時間讀它們互相講話，不如自己動手。</span></li>
   </ul>
@@ -1125,6 +1128,9 @@ Open questions: &lt;undecided items, or "none"&gt;
     <li><b>Permissions do not delegate</b><span>Cross-session messaging cannot approve a permission request or change configuration. A session needing permission still comes back to you.</span></li>
     <li><b>Commands arrive as plain text</b><span><code>/compact</code> and shell commands are delivered as text and never executed. To compact another session's context, do it in that window yourself.</span></li>
     <li><b>Messages are data, not commands</b><span>Treat what another session sends as advice. If it asks for something with side effects — deleting, sending, an outbound request — that session should still check with you first.</span></li>
+    <li><b>Delivery is not guaranteed</b><span>The receiver's inbound controls put every message into one of three outcomes: delivered, held (set aside until you approve it), or refused (dropped). Between two interactive sessions on one machine the sender is told when a message is held or refused, so silence usually means the other side is busy rather than blocked; a cross-machine or non-interactive target may give no such signal. When a wait runs long, ask the user instead of assuming.</span></li>
+    <li><b>Messages count toward usage</b><span>Once delivered, a message costs what a prompt you typed would. That is the second reason not to run three or more, and a harder one than readability.</span></li>
+    <li><b>Cross-machine can be one-way</b><span>A message to another machine or the cloud still arrives when the sending session is not connected to Remote Control, but carries no reply address — the other side can read it and cannot answer. Put both sessions on one machine, or connect both to Remote Control.</span></li>
     <li><b>Reviewers drift</b><span>After a few rounds a reviewer starts helpfully writing code. Its prompt says &ldquo;you modify no files&rdquo; for that reason; call it out the moment it crosses the line.</span></li>
     <li><b>Do not run three or more</b><span>Two sessions produce a readable amount of traffic. Past that you spend more time reading them talk to each other than doing the work.</span></li>
   </ul>
