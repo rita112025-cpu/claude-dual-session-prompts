@@ -2,7 +2,7 @@
 
 Paired prompt templates for running two Claude sessions on one job — one does the work, the other checks it — without them stepping on each other.
 
-**[繁體中文說明](README.zh-TW.md)** · **[Web version with copy buttons](https://YOUR-USERNAME.github.io/claude-dual-session-prompts/)**
+**[繁體中文說明](README.zh-TW.md)** · **[Web version with copy buttons](https://cycheng-max.github.io/claude-dual-session-prompts/)**
 
 ---
 
@@ -30,6 +30,18 @@ Check with `claude --version`. Two tools do the work: `ListAgents` finds other s
 
 For scenarios that only move files around (writing, parallel research), two Cowork sessions or two Claude Code windows both work as long as they see the same folder.
 
+## The tools have different names depending on where you run
+
+This is the gap that made sessions report "SendMessage is unavailable" when it was simply called something else.
+
+| Environment | List sessions | Send a message | Addressed by |
+| --- | --- | --- | --- |
+| Claude Code CLI | `ListAgents` | `SendMessage` | session name |
+| Desktop app, Code mode | list-sessions tool | `mcp__ccd_session_mgmt__send_message` | `session_id` (`local_…`) |
+| Desktop app, Cowork mode | `mcp__session_info__list_sessions` (+ `read_transcript`) | none observed | — |
+
+Every prompt in this repo opens with a short block telling the session to locate its own tools before doing anything else. Two behaviors hold everywhere: a message is queued until the receiving session finishes its current turn, and if a session cannot see a send tool it should `ToolSearch` for `send_message` before declaring the feature missing.
+
 ## Quick start
 
 ```
@@ -48,7 +60,15 @@ For scenarios that only move files around (writing, parallel research), two Cowo
 
 These are single files that libraries rewrite in full on every save. Two concurrent writers means the last save silently overwrites the other — no error, no conflict marker. You just find one session's work missing. Splitting by sheet or by column does not help, because what gets overwritten is the whole file.
 
-The fix, and the shape of the parallel-research scenario: every worker writes its own intermediate file (`out/<name>.csv`), and exactly one session owns writing the final workbook. Cross-session messaging is not a file lock and cannot substitute for one.
+The fix, and the shape of the parallel-research scenario: every worker writes its own intermediate file under `out/`, and exactly one session owns writing the final file. Cross-session messaging is not a file lock and cannot substitute for one.
+
+## Data goes through files. Messages carry signals.
+
+The second most common failure is subtler: a session lists its findings in the conversation, or stuffs them into a `SendMessage` body, and now the human has to copy them across by hand. Every "two sessions is such a hassle" complaint traces back to this.
+
+The rule: **workers write results to a file at a shared absolute path; a message says only "done, here is the path".** The reading session opens the file itself. This works whether or not `SendMessage` is available — worst case the user says "read `out/case-hub.md`" instead of pasting three thousand words.
+
+Use an absolute path. Sessions on different repos have different working directories, and a relative `out/` silently lands in two places.
 
 ## Other things that bite
 

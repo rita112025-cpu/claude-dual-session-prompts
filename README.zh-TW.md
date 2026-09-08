@@ -2,7 +2,7 @@
 
 兩個 Claude session 一起做同一件事的成對開場 prompt——一個負責動手，一個負責挑錯，而且不會互相踩到。
 
-**[English](README.md)** · **[附一鍵複製的網頁版](https://YOUR-USERNAME.github.io/claude-dual-session-prompts/)**
+**[English](README.md)** · **[附一鍵複製的網頁版](https://cycheng-max.github.io/claude-dual-session-prompts/)**
 
 ---
 
@@ -30,6 +30,18 @@ Claude Code 的跨會話訊息：
 
 只涉及搬檔案的情境（文件、平行調查），兩個 Cowork session 或兩個 Claude Code 視窗都可以，只要看得到同一個資料夾。
 
+## 工具名稱因環境而異
+
+這就是讓 session 回報「SendMessage 不可用」的那個缺口——功能在，只是名字不一樣。
+
+| 環境 | 列出 session | 送訊息 | 認人方式 |
+| --- | --- | --- | --- |
+| Claude Code CLI | `ListAgents` | `SendMessage` | session 名稱 |
+| 桌面 app Code 模式 | list sessions 類工具 | `mcp__ccd_session_mgmt__send_message` | `session_id`（`local_…`） |
+| 桌面 app Cowork 模式 | `mcp__session_info__list_sessions`（另有 `read_transcript` 可讀對方紀錄） | 未觀察到 | — |
+
+這個 repo 裡每段 prompt 開頭都有一小段，要求 session 先找出自己環境的工具再動作。兩件事各環境都一樣：訊息會排在對方當前那輪跑完後才處理；看不到送訊工具時，先用 `ToolSearch` 搜 `send_message`，不要直接判定功能不存在。
+
 ## 快速開始
 
 ```
@@ -46,7 +58,15 @@ Claude Code 的跨會話訊息：
 
 這些都是單一檔案，任何函式庫寫入時都是整份讀進來、整份寫回去。兩個 session 各自寫，後存檔的會把先存檔的整份蓋掉——沒有錯誤訊息，沒有衝突標記，你只會發現有一邊的成果憑空消失。分頁、分欄都救不了，因為蓋掉的是整個檔案。
 
-正解就是平行調查那個情境的形狀：每個工作者只寫自己的中繼檔（`out/<名稱>.csv`），由**唯一一個** session 獨佔最終檔案的寫入權。跨會話訊息不是檔案鎖，也代替不了檔案鎖。
+正解就是平行調查那個情境的形狀：每個工作者只寫自己的中繼檔（放在 `out/` 底下），由**唯一一個** session 獨佔最終檔案的寫入權。跨會話訊息不是檔案鎖，也代替不了檔案鎖。
+
+## 資料走檔案，訊息只送信號
+
+第二常見的失敗比較隱蔽：某個 session 把調查結果列在對話裡，或塞進 `SendMessage` 的內容，於是人就得手動把它搬到另一邊。所有「雙 session 好麻煩」的抱怨，追到底都是這件事。
+
+規則：**工作者把結果寫到共用絕對路徑下的檔案；訊息只說「完成了，路徑在這」。** 讀的那個 session 自己去開檔案。這招不管 `SendMessage` 有沒有開都成立——最壞情況你只要說一句「去讀 `out/case-hub.md`」，不必貼三千字。
+
+一定用絕對路徑。不同 repo 上的 session 工作目錄不同，相對的 `out/` 會悄悄落在兩個地方。
 
 ## 其他會咬到你的地方
 
