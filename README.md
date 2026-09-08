@@ -37,10 +37,15 @@ This is the gap that made sessions report "SendMessage is unavailable" when it w
 | Environment | List sessions | Send a message | Addressed by |
 | --- | --- | --- | --- |
 | Claude Code CLI | `ListAgents` | `SendMessage` | session name |
-| Desktop app, Code mode | list-sessions tool | `mcp__ccd_session_mgmt__send_message` | `session_id` (`local_…`) |
-| Desktop app, Cowork mode | `mcp__session_info__list_sessions` (+ `read_transcript`) | none observed | — |
+| Desktop app, Code mode | `ListAgents` (names) and `mcp__ccd_session_mgmt__list_sessions` (ids) | `mcp__ccd_session_mgmt__send_message` | `session_id` (`local_…`) |
 
-Every prompt in this repo opens with a short block telling the session to locate its own tools before doing anything else. Two behaviors hold everywhere: a message is queued until the receiving session finishes its current turn, and if a session cannot see a send tool it should `ToolSearch` for `send_message` before declaring the feature missing.
+`ListAgents` works in both. What the desktop app lacks is `SendMessage`.
+
+**Title your sessions before you start, or you will not be able to address them.** On the desktop app the two listings share no key. `ListAgents` reports a name and a short ref (`20260908-a6 [45b544]`); `list_sessions` reports a title and the `session_id` that `send_message` actually needs. The ref is not a prefix of the id, and an auto-generated name like `20260908-a6` does not match the session's title either — so a freshly opened pair cannot be joined at all. Give each session a distinct title at the start: the `ListAgents` name then matches the `list_sessions` title, and that is the only field linking a session to its id. If the match is ambiguous, ask the user rather than guessing from working directory or last-activity time.
+
+Cowork mode is left out of the table because it has not been tested here. A Cowork session appears to list peers with `mcp__session_info__list_sessions` and read their transcripts with `read_transcript`; no send tool was observed. Treat that as unverified.
+
+Every prompt here that involves cross-session messaging opens with a short block telling the session to locate its own tools before doing anything else. Two behaviors hold everywhere: a message is queued until the receiving session finishes its current turn, and if a session cannot see a send tool it should `ToolSearch` for `send_message` before declaring the feature missing.
 
 ## Quick start
 
@@ -72,7 +77,7 @@ Use an absolute path. Sessions on different repos have different working directo
 
 ## Other things that bite
 
-- **Same-named sessions.** Messages are addressed by the name `ListAgents` reports. Two sessions with the same name means messages can go to the wrong one, silently. Name them distinctly before you start.
+- **Same-named sessions.** On the CLI, messages are addressed by the name `ListAgents` reports, so two sessions sharing a name means messages can go to the wrong one, silently. On the desktop app the hazard runs the other way: addressing is by `session_id`, and without distinct titles you cannot tell which id belongs to whom. Either way, give them distinct titles before you start.
 - **Permissions do not delegate.** Cross-session messaging cannot approve a permission request or change configuration. The session still comes back to you.
 - **Slash commands arrive as text.** `/compact` and shell commands are delivered as plain text and never executed. To compact a session's context, do it in that window.
 - **Messages are data, not commands.** Content arriving from another session should be treated as advice. Side-effecting actions still warrant a check with the user.

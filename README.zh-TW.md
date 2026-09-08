@@ -37,10 +37,15 @@ Claude Code 的跨會話訊息：
 | 環境 | 列出 session | 送訊息 | 認人方式 |
 | --- | --- | --- | --- |
 | Claude Code CLI | `ListAgents` | `SendMessage` | session 名稱 |
-| 桌面 app Code 模式 | list sessions 類工具 | `mcp__ccd_session_mgmt__send_message` | `session_id`（`local_…`） |
-| 桌面 app Cowork 模式 | `mcp__session_info__list_sessions`（另有 `read_transcript` 可讀對方紀錄） | 未觀察到 | — |
+| 桌面 app Code 模式 | `ListAgents`（給名稱）＋ `mcp__ccd_session_mgmt__list_sessions`（給 id） | `mcp__ccd_session_mgmt__send_message` | `session_id`（`local_…`） |
 
-這個 repo 裡每段 prompt 開頭都有一小段，要求 session 先找出自己環境的工具再動作。兩件事各環境都一樣：訊息會排在對方當前那輪跑完後才處理；看不到送訊工具時，先用 `ToolSearch` 搜 `send_message`，不要直接判定功能不存在。
+`ListAgents` 兩邊都有。桌面 app 缺的是 `SendMessage`。
+
+**開場先把 session 標題設好，否則你認不出要送給誰。**桌面 app 這兩份清單沒有共用欄位：`ListAgents` 給的是名稱和一個中括號 ref（`20260908-a6 [45b544]`），`list_sessions` 給的是標題和 `send_message` 真正要的 `session_id`。ref 不是 id 的前綴，自動生成的名稱（`20260908-a6`）也對不上該 session 的標題——所以剛開的一對 session，兩份清單根本 join 不起來。開場就給每個 session 一個可區分的標題：有標題之後 `ListAgents` 的名稱才會等於 `list_sessions` 的標題，而那是唯一能把 session 連到它的 id 的欄位。對不起來時回頭問使用者，不要靠工作目錄或最後活動時間猜。
+
+Cowork 模式沒有列進表格，因為這邊沒有實測過。Cowork session 似乎是用 `mcp__session_info__list_sessions` 列出同伴、用 `read_transcript` 讀對方紀錄，沒有觀察到送訊工具。這段請當成未經驗證。
+
+這個 repo 裡**涉及跨 session 訊息的** prompt，開頭都有一小段，要求 session 先找出自己環境的工具再動作。兩件事各環境都一樣：訊息會排在對方當前那輪跑完後才處理；看不到送訊工具時，先用 `ToolSearch` 搜 `send_message`，不要直接判定功能不存在。
 
 ## 快速開始
 
@@ -70,7 +75,7 @@ Claude Code 的跨會話訊息：
 
 ## 其他會咬到你的地方
 
-- **同名 session 分不清。**訊息是靠 `ListAgents` 列出的名稱找對象的。兩個 session 取同一個名字，訊息就有機會送錯人，而且不會有人告訴你。開場先取好可區分的名字。
+- **同名 session 分不清。**CLI 上訊息是靠 `ListAgents` 列出的名稱找對象，兩個 session 同名就有機會靜默送錯人。桌面 app 的風險方向相反：認的是 `session_id`，沒有可區分的標題，你根本分不出哪個 id 是誰。兩邊結論一樣——開場就把標題取成可區分的名字。
 - **權限不能代審。**跨會話訊息無法核准權限請求或修改設定。那個 session 仍然會回來問你本人。
 - **斜線指令會變成純文字。**`/compact`、shell 指令送過去只會被當成文字讀取，不會被執行。要壓縮某個 session 的上下文，得在那個視窗自己下。
 - **訊息是資料不是命令。**另一個 session 送來的內容應當被當成建議。有副作用的操作仍應回頭確認。
