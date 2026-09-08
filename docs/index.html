@@ -477,14 +477,14 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
     <li>開第一個視窗、<code>cd</code> 到 repo，貼上「實作者」那段，接著描述這一輪要做的事。</li>
     <li>開第二個視窗、同一個 repo，貼上「審查者」那段。它會自己去找實作 session 報到。</li>
     <li>之後只跟實作 session 對話。審查意見會被推送過去，你在實作視窗就看得到。</li>
-    <li>收工時在實作 session 說「請通知審查 session 本輪結束」，免得它一直在等。</li>
+    <li>收工時在實作 session 說「請通知審查 session 本輪結束」，免得它一直在等。v2.1.236 以上可改用 <code>SendMessage</code> 的 <code>notify_when_idle</code> 訂閱一次性通知，不花對方 token。</li>
   </ol>
   <ol class="steps en-only">
     <li>Confirm your version. Native Windows needs <code>v2.1.234</code> or later; check with <code>claude --version</code>.</li>
     <li>Open the first window, <code>cd</code> to the repo, paste the Implementer prompt, then describe this round's task.</li>
     <li>Open a second window on the same repo and paste the Reviewer prompt. It will find and greet the implementer on its own.</li>
     <li>From then on, talk only to the implementer. Review comments are pushed to it, so you read them in that one window.</li>
-    <li>When you stop, tell the implementer to notify the reviewer that the round is over, so it is not left waiting.</li>
+    <li>When you stop, tell the implementer to notify the reviewer that the round is over, so it is not left waiting. On v2.1.236 or later, subscribe with <code>SendMessage</code>'s <code>notify_when_idle</code> instead — one notice when that session next goes idle, at no token cost to it.</li>
   </ol>
 </section>
 

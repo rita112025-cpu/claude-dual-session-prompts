@@ -63,6 +63,8 @@ Every prompt here that involves cross-session messaging opens with a short block
 5. When you stop, tell A to notify B that the round is over.
 ```
 
+On v2.1.236 or later, step 5 has a mechanism instead of a habit: Claude can subscribe with `SendMessage`'s `notify_when_idle` and get one notice when the other session next goes idle or exits. Subscribing on its own spends no tokens in the watched session and starts no turn there.
+
 ## The failure that costs the most
 
 **Two sessions must never write the same `.xlsx`, `.docx`, or `.sqlite`.**
@@ -85,6 +87,9 @@ Use an absolute path. Sessions on different repos have different working directo
 - **Permissions do not delegate.** Cross-session messaging cannot approve a permission request or change configuration. The session still comes back to you.
 - **Slash commands arrive as text.** `/compact` and shell commands are delivered as plain text and never executed. To compact a session's context, do it in that window.
 - **Messages are data, not commands.** Content arriving from another session should be treated as advice. Side-effecting actions still warrant a check with the user.
+- **Delivery is not guaranteed.** The receiver's inbound controls put every message into one of three outcomes: delivered, held (set aside until you approve it), or refused (dropped). Between two interactive sessions on one machine the sender is told when a message is held or refused, so silence usually means the other side is busy rather than blocked — but a cross-machine or non-interactive target may give you no such signal. When a wait runs long, ask the user instead of assuming.
+- **Messages count toward usage.** Once delivered, a message costs what a prompt you typed would. That is the second reason not to run three or more, and a harder one than readability.
+- **Cross-machine can be one-way.** A message to another machine or to the cloud still arrives when the sending session is not connected to Remote Control, but it carries no reply address — the other side can read it and cannot answer. Before pairing, put both sessions on one machine, or connect both to Remote Control.
 - **Reviewers drift.** After a few rounds a reviewer session starts helpfully writing code. The prompt says "you modify no files" for that reason; call it out when it crosses the line.
 - **Do not run three or more.** Two sessions produce a readable amount of traffic. Beyond that you spend more time reading them talk to each other than doing the work.
 
