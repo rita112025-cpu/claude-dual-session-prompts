@@ -7,12 +7,12 @@
 
 【先確認你的工具，名稱因環境而異】
 - Claude Code CLI：ListAgents 列出 session，SendMessage 送訊息，用「名稱」認人。
-- 桌面 app 的 Code 模式：ListAgents 有，沒有的是 SendMessage。送訊息用
-  mcp__ccd_session_mgmt__send_message，認「session_id」（形如 local_xxxxxxxx），
-  id 用 mcp__ccd_session_mgmt__list_sessions 撈。
-- 但 ListAgents 的名稱和中括號 ref 都換不到 session_id，兩份清單只有在 session
-  有正式標題時才對得起來。開場先把自己的標題設成可區分的名字；真的對不起來就
-  問使用者，不要靠 cwd 或最後活動時間猜。
+- 桌面 app 的 Code 模式：送訊息用 mcp__ccd_session_mgmt__send_message，認
+  「session_id」（形如 local_xxxxxxxx），id 用 mcp__ccd_session_mgmt__list_sessions 撈。
+- 這裡不要拿 ListAgents 定址：它給的名稱和中括號 ref 都換不到 session_id，
+  而且替自己設定標題也不會改變它的顯示。list_sessions 一份就夠——標題、cwd、
+  最後活動時間和 id 都在同一列。開場給自己一個可區分的標題，好讓對方挑對那
+  一列；真的分不出來就問使用者，不要猜。
 - 找不到就用 ToolSearch 搜 "send_message"，不要直接判定功能不存在。
 - 訊息會排在對方當前那輪跑完後才被處理，不是即時打斷。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。

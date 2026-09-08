@@ -240,12 +240,12 @@ footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:v
 
 【先確認你的工具，名稱因環境而異】
 - Claude Code CLI：ListAgents 列出 session，SendMessage 送訊息，用「名稱」認人。
-- 桌面 app 的 Code 模式：ListAgents 有，沒有的是 SendMessage。送訊息用
-  mcp__ccd_session_mgmt__send_message，認「session_id」（形如 local_xxxxxxxx），
-  id 用 mcp__ccd_session_mgmt__list_sessions 撈。
-- 但 ListAgents 的名稱和中括號 ref 都換不到 session_id，兩份清單只有在 session
-  有正式標題時才對得起來。開場先把自己的標題設成可區分的名字；真的對不起來就
-  問使用者，不要靠 cwd 或最後活動時間猜。
+- 桌面 app 的 Code 模式：送訊息用 mcp__ccd_session_mgmt__send_message，認
+  「session_id」（形如 local_xxxxxxxx），id 用 mcp__ccd_session_mgmt__list_sessions 撈。
+- 這裡不要拿 ListAgents 定址：它給的名稱和中括號 ref 都換不到 session_id，
+  而且替自己設定標題也不會改變它的顯示。list_sessions 一份就夠——標題、cwd、
+  最後活動時間和 id 都在同一列。開場給自己一個可區分的標題，好讓對方挑對那
+  一列；真的分不出來就問使用者，不要猜。
 - 找不到就用 ToolSearch 搜 "send_message"，不要直接判定功能不存在。
 - 訊息會排在對方當前那輪跑完後才被處理，不是即時打斷。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
@@ -288,12 +288,12 @@ footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:v
 
 【先確認你的工具，名稱因環境而異】
 - Claude Code CLI：ListAgents 列出 session，SendMessage 送訊息，用「名稱」認人。
-- 桌面 app 的 Code 模式：ListAgents 有，沒有的是 SendMessage。送訊息用
-  mcp__ccd_session_mgmt__send_message，認「session_id」（形如 local_xxxxxxxx），
-  id 用 mcp__ccd_session_mgmt__list_sessions 撈。
-- 但 ListAgents 的名稱和中括號 ref 都換不到 session_id，兩份清單只有在 session
-  有正式標題時才對得起來。開場先把自己的標題設成可區分的名字；真的對不起來就
-  問使用者，不要靠 cwd 或最後活動時間猜。
+- 桌面 app 的 Code 模式：送訊息用 mcp__ccd_session_mgmt__send_message，認
+  「session_id」（形如 local_xxxxxxxx），id 用 mcp__ccd_session_mgmt__list_sessions 撈。
+- 這裡不要拿 ListAgents 定址：它給的名稱和中括號 ref 都換不到 session_id，
+  而且替自己設定標題也不會改變它的顯示。list_sessions 一份就夠——標題、cwd、
+  最後活動時間和 id 都在同一列。開場給自己一個可區分的標題，好讓對方挑對那
+  一列；真的分不出來就問使用者，不要猜。
 - 找不到就用 ToolSearch 搜 "send_message"，不要直接判定功能不存在。
 - 訊息會排在對方當前那輪跑完後才被處理，不是即時打斷。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
@@ -364,12 +364,12 @@ footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:v
 
 【先確認你的工具，名稱因環境而異】
 - Claude Code CLI：ListAgents 列出 session，SendMessage 送訊息，用「名稱」認人。
-- 桌面 app 的 Code 模式：ListAgents 有，沒有的是 SendMessage。送訊息用
-  mcp__ccd_session_mgmt__send_message，認「session_id」（形如 local_xxxxxxxx），
-  id 用 mcp__ccd_session_mgmt__list_sessions 撈。
-- 但 ListAgents 的名稱和中括號 ref 都換不到 session_id，兩份清單只有在 session
-  有正式標題時才對得起來。開場先把自己的標題設成可區分的名字；真的對不起來就
-  問使用者，不要靠 cwd 或最後活動時間猜。
+- 桌面 app 的 Code 模式：送訊息用 mcp__ccd_session_mgmt__send_message，認
+  「session_id」（形如 local_xxxxxxxx），id 用 mcp__ccd_session_mgmt__list_sessions 撈。
+- 這裡不要拿 ListAgents 定址：它給的名稱和中括號 ref 都換不到 session_id，
+  而且替自己設定標題也不會改變它的顯示。list_sessions 一份就夠——標題、cwd、
+  最後活動時間和 id 都在同一列。開場給自己一個可區分的標題，好讓對方挑對那
+  一列；真的分不出來就問使用者，不要猜。
 - 找不到就用 ToolSearch 搜 "send_message"，不要直接判定功能不存在。
 - 訊息會排在對方當前那輪跑完後才被處理，不是即時打斷。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
@@ -418,12 +418,12 @@ footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:v
 
 【先確認你的工具，名稱因環境而異】
 - Claude Code CLI：ListAgents 列出 session，SendMessage 送訊息，用「名稱」認人。
-- 桌面 app 的 Code 模式：ListAgents 有，沒有的是 SendMessage。送訊息用
-  mcp__ccd_session_mgmt__send_message，認「session_id」（形如 local_xxxxxxxx），
-  id 用 mcp__ccd_session_mgmt__list_sessions 撈。
-- 但 ListAgents 的名稱和中括號 ref 都換不到 session_id，兩份清單只有在 session
-  有正式標題時才對得起來。開場先把自己的標題設成可區分的名字；真的對不起來就
-  問使用者，不要靠 cwd 或最後活動時間猜。
+- 桌面 app 的 Code 模式：送訊息用 mcp__ccd_session_mgmt__send_message，認
+  「session_id」（形如 local_xxxxxxxx），id 用 mcp__ccd_session_mgmt__list_sessions 撈。
+- 這裡不要拿 ListAgents 定址：它給的名稱和中括號 ref 都換不到 session_id，
+  而且替自己設定標題也不會改變它的顯示。list_sessions 一份就夠——標題、cwd、
+  最後活動時間和 id 都在同一列。開場給自己一個可區分的標題，好讓對方挑對那
+  一列；真的分不出來就問使用者，不要猜。
 - 找不到就用 ToolSearch 搜 "send_message"，不要直接判定功能不存在。
 - 訊息會排在對方當前那輪跑完後才被處理，不是即時打斷。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
@@ -490,12 +490,12 @@ footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:v
 
 【先確認你的工具，名稱因環境而異】
 - Claude Code CLI：ListAgents 列出 session，SendMessage 送訊息，用「名稱」認人。
-- 桌面 app 的 Code 模式：ListAgents 有，沒有的是 SendMessage。送訊息用
-  mcp__ccd_session_mgmt__send_message，認「session_id」（形如 local_xxxxxxxx），
-  id 用 mcp__ccd_session_mgmt__list_sessions 撈。
-- 但 ListAgents 的名稱和中括號 ref 都換不到 session_id，兩份清單只有在 session
-  有正式標題時才對得起來。開場先把自己的標題設成可區分的名字；真的對不起來就
-  問使用者，不要靠 cwd 或最後活動時間猜。
+- 桌面 app 的 Code 模式：送訊息用 mcp__ccd_session_mgmt__send_message，認
+  「session_id」（形如 local_xxxxxxxx），id 用 mcp__ccd_session_mgmt__list_sessions 撈。
+- 這裡不要拿 ListAgents 定址：它給的名稱和中括號 ref 都換不到 session_id，
+  而且替自己設定標題也不會改變它的顯示。list_sessions 一份就夠——標題、cwd、
+  最後活動時間和 id 都在同一列。開場給自己一個可區分的標題，好讓對方挑對那
+  一列；真的分不出來就問使用者，不要猜。
 - 找不到就用 ToolSearch 搜 "send_message"，不要直接判定功能不存在。
 - 訊息會排在對方當前那輪跑完後才被處理，不是即時打斷。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
@@ -537,12 +537,12 @@ footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:v
 
 【先確認你的工具，名稱因環境而異】
 - Claude Code CLI：ListAgents 列出 session，SendMessage 送訊息，用「名稱」認人。
-- 桌面 app 的 Code 模式：ListAgents 有，沒有的是 SendMessage。送訊息用
-  mcp__ccd_session_mgmt__send_message，認「session_id」（形如 local_xxxxxxxx），
-  id 用 mcp__ccd_session_mgmt__list_sessions 撈。
-- 但 ListAgents 的名稱和中括號 ref 都換不到 session_id，兩份清單只有在 session
-  有正式標題時才對得起來。開場先把自己的標題設成可區分的名字；真的對不起來就
-  問使用者，不要靠 cwd 或最後活動時間猜。
+- 桌面 app 的 Code 模式：送訊息用 mcp__ccd_session_mgmt__send_message，認
+  「session_id」（形如 local_xxxxxxxx），id 用 mcp__ccd_session_mgmt__list_sessions 撈。
+- 這裡不要拿 ListAgents 定址：它給的名稱和中括號 ref 都換不到 session_id，
+  而且替自己設定標題也不會改變它的顯示。list_sessions 一份就夠——標題、cwd、
+  最後活動時間和 id 都在同一列。開場給自己一個可區分的標題，好讓對方挑對那
+  一列；真的分不出來就問使用者，不要猜。
 - 找不到就用 ToolSearch 搜 "send_message"，不要直接判定功能不存在。
 - 訊息會排在對方當前那輪跑完後才被處理，不是即時打斷。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
@@ -644,7 +644,7 @@ footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:v
   </div>
   <ul class="limits">
     <li><b>桌面 app 沒有 SendMessage</b><span>桌面 app 的 Code 模式送訊息工具叫 <code>mcp__ccd_session_mgmt__send_message</code>，而且認的是 <code>session_id</code> 不是名稱。看到「SendMessage 不存在」先用 ToolSearch 搜 send_message，多數時候是名字不同，不是功能沒開。</span></li>
-    <li><b>同名 session 分不清</b><span>CLI 上訊息是靠 <code>ListAgents</code> 列出的名稱找對象，兩個 session 同名就有機會靜默送錯人。桌面 app 的風險方向相反：認的是 <code>session_id</code>，而 <code>ListAgents</code> 的名稱和中括號 ref 都換不到 id，兩份清單只有在 session 有正式標題時才對得起來。兩邊結論一樣——開場就把標題取成可區分的名字。</span></li>
+    <li><b>同名 session 分不清</b><span>CLI 上訊息是靠 <code>ListAgents</code> 列出的名稱找對象，兩個 session 同名就有機會靜默送錯人。桌面 app 的風險方向相反：認的是 <code>session_id</code>，而 <code>ListAgents</code> 的名稱和中括號 ref 都換不到 id，設標題也不會改變它的顯示——那邊請直接只用 <code>list_sessions</code>。兩邊結論一樣——開場就把標題取成可區分的名字。</span></li>
     <li><b>共用檔案沒有鎖</b><span>跨會話訊息不是檔案鎖。兩個 session 各自寫同一份 .xlsx / .docx / .sqlite，後寫的整份蓋掉先寫的。共用檔案一律指定單一寫入者，其他人只產出中繼檔。</span></li>
     <li><b>訊息夾資料＝人肉中繼</b><span>只要有一個 session 把成果列在對話裡或塞進訊息，你就得手動搬。成果寫進共用絕對路徑下的檔案，訊息只送一行「完成，路徑在這」。SendMessage 不可用時這條也照樣成立。</span></li>
     <li><b>權限不能代審</b><span>跨會話訊息無法用來核准權限請求或修改設定。收到需要權限的動作時，那個 session 仍然會回來問你本人。</span></li>

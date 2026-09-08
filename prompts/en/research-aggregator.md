@@ -8,13 +8,14 @@ You are the "aggregator session". Several investigator sessions each own one sou
 [FIRST, FIND YOUR TOOLS — names differ by environment]
 - Claude Code CLI: ListAgents lists sessions, SendMessage sends; sessions are
   addressed by name.
-- Desktop app, Code mode: ListAgents exists; SendMessage does not. Send with
-  mcp__ccd_session_mgmt__send_message, addressed by session_id (looks like
-  local_xxxxxxxx); get the id from mcp__ccd_session_mgmt__list_sessions.
-- But neither the ListAgents name nor its bracketed ref converts to a session_id.
-  The two listings line up only once a session has a real title, so set a distinct
-  title on yourself at the start. If you cannot match them, ask the user — do not
-  guess from cwd or last-activity time.
+- Desktop app, Code mode: send with mcp__ccd_session_mgmt__send_message, addressed
+  by session_id (looks like local_xxxxxxxx); get the id from
+  mcp__ccd_session_mgmt__list_sessions.
+- Do not address by ListAgents here: neither its name nor its bracketed ref
+  converts to a session_id, and setting your own title does not change what it
+  displays. list_sessions is enough on its own — title, cwd, last activity and id
+  are all in the same row. Set a distinct title on yourself at the start so the
+  other side can pick your row; if two rows look alike, ask the user, do not guess.
 - If you cannot see them, ToolSearch for "send_message" before concluding the
   feature is missing.
 - A message is processed after the receiver's current turn finishes, not mid-turn.

@@ -41,7 +41,9 @@ This is the gap that made sessions report "SendMessage is unavailable" when it w
 
 `ListAgents` works in both. What the desktop app lacks is `SendMessage`.
 
-**Title your sessions before you start, or you will not be able to address them.** On the desktop app the two listings share no key. `ListAgents` reports a name and a short ref (`20260908-a6 [45b544]`); `list_sessions` reports a title and the `session_id` that `send_message` actually needs. The ref is not a prefix of the id, and an auto-generated name like `20260908-a6` does not match the session's title either — so a freshly opened pair cannot be joined at all. Give each session a distinct title at the start: the `ListAgents` name then matches the `list_sessions` title, and that is the only field linking a session to its id. If the match is ambiguous, ask the user rather than guessing from working directory or last-activity time.
+**On the desktop app, do not try to map a `ListAgents` entry to an id. Use `list_sessions` on its own.** The two listings share no key. `ListAgents` reports a name and a short ref (`20260908-a6 [45b544]`); `list_sessions` reports a title, working directory, last activity, and the `session_id` that `send_message` actually needs. The ref is not a prefix of the id — and setting a session's title does not change what `ListAgents` calls it, which we tested directly. Nothing links the two listings, so treat `ListAgents` as unusable for addressing here and read what you need from `list_sessions`, where the id sits in the same row as the title and the working directory.
+
+Still give each session a distinct title at the start, for a different reason: it is how you pick the right row out of `list_sessions` at a glance. If two rows look alike, ask the user rather than guessing.
 
 Cowork mode is left out of the table because it has not been tested here. A Cowork session appears to list peers with `mcp__session_info__list_sessions` and read their transcripts with `read_transcript`; no send tool was observed. Treat that as unverified.
 

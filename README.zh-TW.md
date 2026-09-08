@@ -41,7 +41,9 @@ Claude Code 的跨會話訊息：
 
 `ListAgents` 兩邊都有。桌面 app 缺的是 `SendMessage`。
 
-**開場先把 session 標題設好，否則你認不出要送給誰。**桌面 app 這兩份清單沒有共用欄位：`ListAgents` 給的是名稱和一個中括號 ref（`20260908-a6 [45b544]`），`list_sessions` 給的是標題和 `send_message` 真正要的 `session_id`。ref 不是 id 的前綴，自動生成的名稱（`20260908-a6`）也對不上該 session 的標題——所以剛開的一對 session，兩份清單根本 join 不起來。開場就給每個 session 一個可區分的標題：有標題之後 `ListAgents` 的名稱才會等於 `list_sessions` 的標題，而那是唯一能把 session 連到它的 id 的欄位。對不起來時回頭問使用者，不要靠工作目錄或最後活動時間猜。
+**桌面 app 上不要把 `ListAgents` 的項目對到 id，直接只用 `list_sessions`。**這兩份清單沒有共用欄位：`ListAgents` 給的是名稱和一個中括號 ref（`20260908-a6 [45b544]`），`list_sessions` 給的是標題、工作目錄、最後活動時間，以及 `send_message` 真正要的 `session_id`。ref 不是 id 的前綴——而且**替 session 設定標題並不會改變 `ListAgents` 對它的稱呼**，這點我們實測過。兩份清單之間沒有任何欄位對得起來，所以在桌面 app 上就把 `ListAgents` 當成不能用來定址，需要的東西全部從 `list_sessions` 讀：id 和標題、工作目錄本來就在同一列。
+
+開場仍然要給每個 session 一個可區分的標題，但理由不同了——那是你在 `list_sessions` 裡一眼挑對那一列的依據。真有兩列長得像，回頭問使用者，不要猜。
 
 Cowork 模式沒有列進表格，因為這邊沒有實測過。Cowork session 似乎是用 `mcp__session_info__list_sessions` 列出同伴、用 `read_transcript` 讀對方紀錄，沒有觀察到送訊工具。這段請當成未經驗證。
 
