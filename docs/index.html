@@ -274,7 +274,8 @@ footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:v
 - 訊息不會打斷對方正在執行的工具；送給閒置 session 的訊息會直接啟動新的一輪。
   但「執行中的訊息何時被讀到」因環境而異：CLI 依官方文件，在兩次工具呼叫之間
   讀取；桌面 app Code 模式實測（2026-09-08）是排到對方那一輪整個結束才讀。
-  規劃等待時以較慢的那個為準，不要假設對方會在中途看到。
+  規劃等待時以較慢的那個為準：延遲等於對方那一輪還剩多久，可能是好幾分鐘。
+  不要把「還沒回」讀成「不同意」或「掛了」。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
 
 【角色】
@@ -328,7 +329,8 @@ footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:v
   starts a new turn. When a mid-turn message is read differs by client: on the
   CLI, per the documentation, between tool calls; on the desktop app's Code mode,
   measured 2026-09-08, only after the receiver's whole turn ends. Plan around the
-  slower one — do not assume the other side sees it partway through.
+  slower one: the delay equals however much of their turn is left, which can be
+  minutes. Do not read silence as disagreement or as a stall.
 Below, ListAgents / SendMessage mean whichever tool your environment provides.
 
 [ROLE]
@@ -389,7 +391,8 @@ Needs decision: &lt;what the other side must rule on, or "none"&gt;
 - 訊息不會打斷對方正在執行的工具；送給閒置 session 的訊息會直接啟動新的一輪。
   但「執行中的訊息何時被讀到」因環境而異：CLI 依官方文件，在兩次工具呼叫之間
   讀取；桌面 app Code 模式實測（2026-09-08）是排到對方那一輪整個結束才讀。
-  規劃等待時以較慢的那個為準，不要假設對方會在中途看到。
+  規劃等待時以較慢的那個為準：延遲等於對方那一輪還剩多久，可能是好幾分鐘。
+  不要把「還沒回」讀成「不同意」或「掛了」。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
 
 【角色】
@@ -444,7 +447,8 @@ Needs decision: &lt;what the other side must rule on, or "none"&gt;
   starts a new turn. When a mid-turn message is read differs by client: on the
   CLI, per the documentation, between tool calls; on the desktop app's Code mode,
   measured 2026-09-08, only after the receiver's whole turn ends. Plan around the
-  slower one — do not assume the other side sees it partway through.
+  slower one: the delay equals however much of their turn is left, which can be
+  minutes. Do not read silence as disagreement or as a stall.
 Below, ListAgents / SendMessage mean whichever tool your environment provides.
 
 [ROLE]
@@ -543,7 +547,8 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
 - 訊息不會打斷對方正在執行的工具；送給閒置 session 的訊息會直接啟動新的一輪。
   但「執行中的訊息何時被讀到」因環境而異：CLI 依官方文件，在兩次工具呼叫之間
   讀取；桌面 app Code 模式實測（2026-09-08）是排到對方那一輪整個結束才讀。
-  規劃等待時以較慢的那個為準，不要假設對方會在中途看到。
+  規劃等待時以較慢的那個為準：延遲等於對方那一輪還剩多久，可能是好幾分鐘。
+  不要把「還沒回」讀成「不同意」或「掛了」。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
 
 【硬規則一：不碰共用檔案】
@@ -604,7 +609,8 @@ One "aggregator session" writes the final file. Each other source has its own in
   starts a new turn. When a mid-turn message is read differs by client: on the
   CLI, per the documentation, between tool calls; on the desktop app's Code mode,
   measured 2026-09-08, only after the receiver's whole turn ends. Plan around the
-  slower one — do not assume the other side sees it partway through.
+  slower one: the delay equals however much of their turn is left, which can be
+  minutes. Do not read silence as disagreement or as a stall.
 Below, ListAgents / SendMessage mean whichever tool your environment provides.
 
 [HARD RULE 1 — do not touch the shared file]
@@ -669,7 +675,8 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
 - 訊息不會打斷對方正在執行的工具；送給閒置 session 的訊息會直接啟動新的一輪。
   但「執行中的訊息何時被讀到」因環境而異：CLI 依官方文件，在兩次工具呼叫之間
   讀取；桌面 app Code 模式實測（2026-09-08）是排到對方那一輪整個結束才讀。
-  規劃等待時以較慢的那個為準，不要假設對方會在中途看到。
+  規劃等待時以較慢的那個為準：延遲等於對方那一輪還剩多久，可能是好幾分鐘。
+  不要把「還沒回」讀成「不同意」或「掛了」。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
 
 【角色】
@@ -729,7 +736,8 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
   starts a new turn. When a mid-turn message is read differs by client: on the
   CLI, per the documentation, between tool calls; on the desktop app's Code mode,
   measured 2026-09-08, only after the receiver's whole turn ends. Plan around the
-  slower one — do not assume the other side sees it partway through.
+  slower one: the delay equals however much of their turn is left, which can be
+  minutes. Do not read silence as disagreement or as a stall.
 Below, ListAgents / SendMessage mean whichever tool your environment provides.
 
 [ROLE]
@@ -824,7 +832,8 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
 - 訊息不會打斷對方正在執行的工具；送給閒置 session 的訊息會直接啟動新的一輪。
   但「執行中的訊息何時被讀到」因環境而異：CLI 依官方文件，在兩次工具呼叫之間
   讀取；桌面 app Code 模式實測（2026-09-08）是排到對方那一輪整個結束才讀。
-  規劃等待時以較慢的那個為準，不要假設對方會在中途看到。
+  規劃等待時以較慢的那個為準：延遲等於對方那一輪還剩多久，可能是好幾分鐘。
+  不要把「還沒回」讀成「不同意」或「掛了」。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
 
 【角色】
@@ -877,7 +886,8 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
   starts a new turn. When a mid-turn message is read differs by client: on the
   CLI, per the documentation, between tool calls; on the desktop app's Code mode,
   measured 2026-09-08, only after the receiver's whole turn ends. Plan around the
-  slower one — do not assume the other side sees it partway through.
+  slower one: the delay equals however much of their turn is left, which can be
+  minutes. Do not read silence as disagreement or as a stall.
 Below, ListAgents / SendMessage mean whichever tool your environment provides.
 
 [ROLE]
@@ -934,7 +944,8 @@ Needs decision: &lt;what the user must rule on, or "none"&gt;
 - 訊息不會打斷對方正在執行的工具；送給閒置 session 的訊息會直接啟動新的一輪。
   但「執行中的訊息何時被讀到」因環境而異：CLI 依官方文件，在兩次工具呼叫之間
   讀取；桌面 app Code 模式實測（2026-09-08）是排到對方那一輪整個結束才讀。
-  規劃等待時以較慢的那個為準，不要假設對方會在中途看到。
+  規劃等待時以較慢的那個為準：延遲等於對方那一輪還剩多久，可能是好幾分鐘。
+  不要把「還沒回」讀成「不同意」或「掛了」。
 下文提到 ListAgents / SendMessage，一律指你環境裡對應的那個工具。
 
 【角色】
@@ -989,7 +1000,8 @@ Needs decision: &lt;what the user must rule on, or "none"&gt;
   starts a new turn. When a mid-turn message is read differs by client: on the
   CLI, per the documentation, between tool calls; on the desktop app's Code mode,
   measured 2026-09-08, only after the receiver's whole turn ends. Plan around the
-  slower one — do not assume the other side sees it partway through.
+  slower one: the delay equals however much of their turn is left, which can be
+  minutes. Do not read silence as disagreement or as a stall.
 Below, ListAgents / SendMessage mean whichever tool your environment provides.
 
 [ROLE]
@@ -1148,6 +1160,7 @@ Open questions: &lt;undecided items, or "none"&gt;
     <li><b>訊息計入用量</b><span>送達之後，那則訊息跟你自己打的 prompt 一樣計入用量。這是「不要開到三個以上」的第二個理由，比可讀性更硬。</span></li>
     <li><b>跨機器可能是單向的</b><span>送往另一台機器或雲端時，若發送端當下沒連著 Remote Control，訊息仍會送到，但不帶回覆位址——對方讀得到、回不了。配對前先確認兩邊在同一台機器，或都連著 Remote Control。</span></li>
     <li><b>讀過文件 ≠ 查證過某一句</b><span>查證是拿你寫的那句主張回去對原文，找出支持或推翻它的段落。把文件從頭讀一遍、讀完覺得沒問題，是另一回事——一句錯的話能同時通過兩個都讀過文件的人，就是這樣發生的。</span></li>
+    <li><b>畫面看到的 ≠ 模型收到的</b><span>壓縮事件檢視會依時間戳把訊息插進逐字稿，所以還被扣住、尚未送達的訊息看起來就像已經到了。要判斷是否真的送達，看 session 自己的紀錄（user row 與前一輪的 stop reason），不是看畫面。兩個 session 對著畫面比對，可能會對雙方模型都沒看過的事達成共識。</span></li>
     <li><b>審查者會漂移</b><span>幾輪之後審查 session 容易開始順手幫忙寫程式。在它的 prompt 裡明寫「不修改任何檔案」，並在它越界時當場指出來。</span></li>
     <li><b>不要開到三個以上</b><span>兩個 session 的訊息量還在可讀範圍。三個以上，你會花更多時間讀它們互相講話，不如自己動手。</span></li>
   </ul>
@@ -1163,6 +1176,7 @@ Open questions: &lt;undecided items, or "none"&gt;
     <li><b>Messages count toward usage</b><span>Once delivered, a message costs what a prompt you typed would. That is the second reason not to run three or more, and a harder one than readability.</span></li>
     <li><b>Cross-machine can be one-way</b><span>A message to another machine or the cloud still arrives when the sending session is not connected to Remote Control, but carries no reply address — the other side can read it and cannot answer. Put both sessions on one machine, or connect both to Remote Control.</span></li>
     <li><b>Reading the document is not checking a claim against it</b><span>Verifying means taking the sentence you wrote back to the source and finding the passage that confirms or contradicts it. Reading the page end to end and coming away satisfied is a different operation — and it is how one wrong sentence survives two readers who have both read the page.</span></li>
+    <li><b>What the screen shows is not what the model received</b><span>A compressed event view interleaves messages by timestamp, so one still held and undelivered appears in the transcript as though it had arrived. Deciding whether a message landed means reading the session's own record — the user row and the preceding stop reason — not the rendered view. Two sessions comparing screens can agree on something neither model ever saw.</span></li>
     <li><b>Reviewers drift</b><span>After a few rounds a reviewer starts helpfully writing code. Its prompt says &ldquo;you modify no files&rdquo; for that reason; call it out the moment it crosses the line.</span></li>
     <li><b>Do not run three or more</b><span>Two sessions produce a readable amount of traffic. Past that you spend more time reading them talk to each other than doing the work.</span></li>
   </ul>

@@ -25,7 +25,8 @@ You are the "reviewer session" for this project. Another Claude Code session is 
   starts a new turn. When a mid-turn message is read differs by client: on the
   CLI, per the documentation, between tool calls; on the desktop app's Code mode,
   measured 2026-09-08, only after the receiver's whole turn ends. Plan around the
-  slower one — do not assume the other side sees it partway through.
+  slower one: the delay equals however much of their turn is left, which can be
+  minutes. Do not read silence as disagreement or as a stall.
 Below, ListAgents / SendMessage mean whichever tool your environment provides.
 
 [ROLE]
