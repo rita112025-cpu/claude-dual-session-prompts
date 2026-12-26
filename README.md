@@ -2,7 +2,7 @@
 
 Paired prompt templates for running two Claude sessions on one job — one does the work, the other checks it — without them stepping on each other.
 
-**[繁體中文說明](README.zh-TW.md)** · **[Web version with copy buttons](https://cycheng-max.github.io/claude-dual-session-prompts/)**
+**[繁體中文說明](README.zh-TW.md)** · **[Web version with copy buttons](https://rita112025-cpu.github.io/claude-dual-session-prompts/)**
 
 ---
 

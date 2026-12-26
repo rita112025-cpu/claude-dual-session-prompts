@@ -2,7 +2,7 @@
 
 兩個 Claude session 一起做同一件事的成對開場 prompt——一個負責動手，一個負責挑錯，而且不會互相踩到。
 
-**[English](README.md)** · **[附一鍵複製的網頁版](https://cycheng-max.github.io/claude-dual-session-prompts/)**
+**[English](README.md)** · **[附一鍵複製的網頁版](https://rita112025-cpu.github.io/claude-dual-session-prompts/)**
 
 ---
 
