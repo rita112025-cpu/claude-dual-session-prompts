@@ -103,6 +103,7 @@ Use an absolute path. Sessions on different repos have different working directo
 prompts/en/        English prompts
 prompts/zh-TW/     繁體中文 prompts
 docs/index.html    single-page version with copy buttons (GitHub Pages)
+docs/assets/       type specimen PDFs and the two silent talks used by that page
 ```
 
 ## License

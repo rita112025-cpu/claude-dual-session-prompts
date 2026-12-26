@@ -101,6 +101,7 @@ v2.1.236 以上，第 5 點有機制可用、不必只靠習慣：Claude 可以�
 prompts/zh-TW/     繁體中文 prompt
 prompts/en/        英文 prompt
 docs/index.html    附一鍵複製的單頁版（GitHub Pages）
+docs/assets/       該頁用到的字體樣張 PDF 與兩段無聲動畫
 ```
 
 ## 授權

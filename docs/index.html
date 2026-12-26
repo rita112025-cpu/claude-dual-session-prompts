@@ -1,256 +1,249 @@
+<!DOCTYPE html>
 <html lang="zh-Hant" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>雙 Session 協作模板</title>
+<meta name="description" content="成對的開場 prompt：讓兩個 Claude session 一個動手、一個挑錯。Paired prompts for running two Claude sessions on one job.">
+<meta name="theme-color" content="#06120d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400&family=Noto+Sans+TC:wght@400&family=Noto+Serif+TC:wght@400;700;900&display=swap">
 <style>
-[data-lang="en"] .zh-only{display:none !important}
-[data-lang="zh"] .en-only{display:none !important}
-.langbar{display:flex;gap:8px;justify-content:flex-end;margin:0 0 18px}
-.langbar button{font:500 var(--fs-micro)/1 inherit;padding:8px 16px;border:1px solid currentColor;
-  background:none;color:inherit;border-radius:999px;cursor:pointer;opacity:.45}
-.langbar button[aria-pressed="true"]{opacity:1;background:currentColor}
-.langbar button[aria-pressed="true"] span{mix-blend-mode:difference;filter:invert(1)}
-:root{
-  /* type ladder */
-  --fs-micro:16px; --fs-small:20px; --fs-body:23px; --fs-lede:26px;
-  --fs-h3:28px; --fs-h2:40px; --fs-h1:clamp(38px,5vw,60px);
-  --lh-body:1.78; --lh-small:1.65; --lh-head:1.2;
-  --measure:32em; --measure-wide:44em;
+:root{color-scheme:dark;--jungle:#0b1f17;--canopy:#123126;--moss:#2c5a43;--night:#06120d;--gold:#d3ab55;--leaf:#efd9a0;--paper:#f4ecd8;
+--serif:"Cormorant Garamond","Noto Serif TC",Georgia,"Songti TC",serif;--text:"Cormorant Garamond","Noto Serif TC",Georgia,serif;
+--mono:"JetBrains Mono","Noto Sans TC",ui-monospace,Consolas,monospace;--gut:max(5vw,18px);--vh:100vh;--line:rgba(211,171,85,.42);--fs:21px;--small:18px}
+@supports(height:100svh){:root{--vh:100svh}}
+[data-lang=zh]{--text:"Noto Serif TC","Songti TC",Georgia,serif;--fs:17px;--small:15.5px}
+[data-lang=en] .zh-only,[data-lang=zh] .en-only{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--jungle)}
+body{margin:0;background:var(--jungle);color:var(--paper);font:500 var(--fs)/1.5 var(--text);overflow-x:clip;font-synthesis-style:none;-webkit-font-smoothing:antialiased;font-variant-numeric:oldstyle-nums}
+[data-lang=zh] body{line-height:1.95;font-weight:400}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+h1,h2,h3{font-family:var(--serif);line-height:.9;font-weight:600;text-wrap:balance}
+a{color:var(--gold);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{color:var(--leaf)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+code{font:.8em/1.3 var(--mono);color:var(--leaf);overflow-wrap:anywhere}
+#dots{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 
-  /* palette — light */
-  --bg:#f3f5f8;
-  --surface:#ffffff;
-  --surface-2:#eef1f6;
-  --ink:#181b25;
-  --muted:#5f6779;
-  --line:#d9dde6;
-  --line-soft:#e6e9f0;
+/* running head */
+.head{position:fixed;inset:0 0 auto;z-index:50;height:52px;padding:0 var(--gut);display:flex;align-items:center;gap:20px;background:var(--night);border-bottom:1px solid var(--line);font:italic 500 17px/1 var(--serif)}
+.head a{color:var(--paper);text-decoration:none;white-space:nowrap}
+#where{margin-left:auto;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.langbar{display:flex;gap:4px}
+.langbar button{font:500 15px/1 var(--serif);min-height:44px;padding:0 8px;background:none;border:0;color:var(--paper);opacity:.62;cursor:pointer;white-space:nowrap}
+.langbar button[aria-pressed=true]{opacity:1;color:var(--gold);text-decoration:underline;text-underline-offset:6px}
 
-  --a:#2c53bd;          /* session A */
-  --a-tint:#edf1fc;
-  --a-line:#c3d0f0;
-  --b:#a94c22;          /* session B */
-  --b-tint:#fbeee6;
-  --b-line:#eccdb8;
-  --n:#4a5568;          /* neutral / shared */
-  --n-tint:#e9edf2;
-  --n-line:#ccd3de;
+/* the book: each spread pins at its last screen while the next fades in over it */
+.spread{position:relative;pointer-events:none}
+.leaf{position:relative}
+.opener,.matter{pointer-events:auto;background:var(--ground,var(--jungle))}
+.opener{position:relative;min-height:var(--vh);padding:84px var(--gut) 40px;display:flex;flex-direction:column;overflow:hidden}
+.js .spread{position:sticky;top:var(--pin,0)}
+.js .spread+.spread{margin-top:calc(-1*var(--vh))}
+.js .spread+.spread .gate{height:calc(2*var(--vh))}
+.js .spread+.spread .opener{position:sticky;top:0;will-change:opacity,transform}
+.js.measure .spread{position:relative;top:0}
+.s1{--ground:#0f2a20}.s2{--ground:#0a1712}.s3{--ground:#173a2c}.s4{--ground:#0d211c}
 
-  --font-display:"Noto Serif TC",Georgia,"Songti TC",serif;
-  --font-body:"Noto Sans TC",-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif;
-  --font-mono:"JetBrains Mono","Noto Sans TC",ui-monospace,Consolas,monospace;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0e1016;
-    --surface:#161923;
-    --surface-2:#1c202b;
-    --ink:#e7eaf1;
-    --muted:#97a0b3;
-    --line:#2a2f3d;
-    --line-soft:#232733;
-    --a:#8aa8f7; --a-tint:#171f36; --a-line:#2e3d64;
-    --b:#e79b70; --b-tint:#2c1d15; --b-line:#553527;
-    --n:#a8b1c2; --n-tint:#1b1f29; --n-line:#333a49;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0e1016;
-  --surface:#161923;
-  --surface-2:#1c202b;
-  --ink:#e7eaf1;
-  --muted:#97a0b3;
-  --line:#2a2f3d;
-  --line-soft:#232733;
-  --a:#8aa8f7; --a-tint:#171f36; --a-line:#2e3d64;
-  --b:#e79b70; --b-tint:#2c1d15; --b-line:#553527;
-  --n:#a8b1c2; --n-tint:#1b1f29; --n-line:#333a49;
-}
+/* hero */
+.hero{justify-content:space-between;gap:28px}
+.hero h1{font-weight:700;font-size:min(20vw,27vh);line-height:.76;letter-spacing:-.045em;color:var(--paper);margin-left:-.04em;padding-top:.08em}
+.hero h1 span.w{display:block;white-space:nowrap}
+.hero h1 .w:nth-child(3){padding-left:min(38vw,100vw - 2*var(--gut) - 98vh)}
+.hero h1 .w:nth-child(2){padding-left:18vw;color:var(--gold);font-style:italic;font-weight:500}
+.hero h1.zh-only{font-size:min(18vw,29vh);line-height:.98;font-weight:900;letter-spacing:-.05em}
+.hero h1.zh-only .w:nth-child(2){padding-left:16vw;font-style:normal;font-weight:900}
+.hero h1 i{display:inline-block;font-style:inherit;animation:.9s cubic-bezier(.16,.84,.3,1) both;animation-delay:calc(var(--i)*26ms)}
+@keyframes k0{from{transform:translateY(110%);opacity:0}}@keyframes k1{from{transform:translateY(-110%);opacity:0}}
+@keyframes k2{from{transform:translateX(-140%);opacity:0}}@keyframes k3{from{transform:translateX(140%);opacity:0}}
+@keyframes k4{from{transform:scale(0)}}@keyframes k5{from{transform:rotate(-100deg);opacity:0}}
+.herofoot{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 7vw;align-items:end;border-top:1px solid var(--line);padding-top:20px}
+.eyebrow{font:italic 500 19px/1.3 var(--serif);color:var(--gold);margin-bottom:8px}
+.lede{line-height:1.38}[data-lang=zh] .lede{line-height:1.8}
+.toc{list-style:none;display:grid;grid-template-columns:1fr 1fr;column-gap:3vw;font:500 22px/1 var(--serif)}
+.toc a{display:flex;gap:14px;padding:11px 0;color:var(--paper);text-decoration:none;border-bottom:1px solid var(--line)}
+.toc a:hover{color:var(--gold)}.toc b{color:var(--gold);width:2em;font-weight:500;font-style:italic}
 
-*{box-sizing:border-box}
-body{
-  background:var(--bg);
-  color:var(--ink);
-  font-family:var(--font-body);
-  font-size:var(--fs-body);
-  line-height:var(--lh-body);
-  margin:0;
-  -webkit-font-smoothing:antialiased;
-}
-.wrap{max-width:1400px;margin:0 auto;padding:0 28px 96px}
-p,li{max-width:var(--measure)}
+.matter{padding:clamp(48px,7vw,110px) var(--gut) clamp(64px,9vw,140px)}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:28px 6vw;font-size:var(--small)}
+.notes span{border-top:1px solid var(--gold);padding-top:16px}
+.notes b{color:var(--gold)}
 
-h1,h2,h3{line-height:var(--lh-head);text-wrap:balance;margin:0}
-h1{font-family:var(--font-display);font-size:var(--fs-h1);letter-spacing:-.01em}
-h2{font-family:var(--font-display);font-size:var(--fs-h2);letter-spacing:-.005em}
-h3{font-size:var(--fs-h3);font-weight:700}
+/* chapter opener */
+.opener .sec-num{font:italic 500 24px/1 var(--serif);color:var(--gold)}
+.roman{position:absolute;right:calc(var(--gut) - 1vw);bottom:-.17em;font:300 min(64vw,92vh)/.8 var(--serif);color:transparent;-webkit-text-stroke:1px rgba(211,171,85,.28);letter-spacing:-.06em;pointer-events:none;font-variant-numeric:lining-nums}
+.opener svg.mark{width:min(48vw,33vh);height:min(48vw,33vh);margin:auto 0 auto auto;position:relative;overflow:visible}
+.opener h2{position:relative;margin-top:auto}
+.opener h2 .big{display:block;font-size:min(23vw,40vh);line-height:.8;letter-spacing:-.045em;font-weight:700;margin-left:-.03em}
+.opener h2 .rest{display:block;font-size:clamp(28px,4.6vw,72px);line-height:1;font-weight:500;font-style:italic;color:var(--gold);margin-top:.8em}
+.opener h2.zh-only .big{font-size:min(15.4vw,36vh);font-weight:900;line-height:1.05;letter-spacing:-.04em}
+.opener h2.zh-only .rest{font-style:normal;line-height:1.3;margin-top:.25em;font-size:clamp(24px,3.6vw,56px)}
 
-a{color:var(--a)}
+/* marks */
+.mark .l{fill:none;stroke:var(--gold);stroke-width:.8}.mark .f{fill:var(--gold)}.mark .p{fill:var(--paper)}.mark .g{fill:var(--ground)}
+.js .mark .l{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.3s ease}
+.js .mark.is-in .l{stroke-dashoffset:0}
+.js .mark .m{transform-box:view-box;transform-origin:100px 100px;transition:transform 1.4s cubic-bezier(.2,.8,.2,1),opacity .7s;transition-delay:var(--d,.2s);opacity:0;transform:var(--from)}
+.js .mark.is-in .m{opacity:1;transform:none}
 
-/* ---------- header ---------- */
-header{padding:76px 0 20px;max-width:var(--measure-wide)}
-.eyebrow{
-  font-size:var(--fs-micro);letter-spacing:.16em;font-weight:500;
-  color:var(--muted);text-transform:uppercase;margin:0 0 20px;
-}
-.lede{font-size:var(--fs-lede);color:var(--muted);margin:26px 0 0;max-width:var(--measure)}
+/* editorial copy + plate */
+.essay{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 6vw;align-items:end}
+.essay p{font-size:1.32em;line-height:1.36;text-align:justify;hyphens:auto}
+[data-lang=zh] .essay p{font-size:1.25em;line-height:1.9}
+.essay p::first-letter{font:700 4.7em/.74 var(--serif);float:left;color:var(--gold);padding:.07em .09em 0 0}
+[data-lang=zh] .essay p::first-letter{font-size:3.5em;line-height:1;font-weight:900;padding:.02em .12em 0 0}
+.plate svg{display:block;width:100%;height:auto;background:var(--paper)}
+.plate figcaption{font:italic 500 18px/1.35 var(--serif);color:var(--leaf);padding-top:12px}
+[data-lang=zh] .plate figcaption{font-style:normal;font-size:15px;line-height:1.7}
+.s3 .plate{width:min(100%,64vh);justify-self:end}
+.plate text{font-family:var(--serif)}
 
-.notice{
-  display:flex;flex-wrap:wrap;gap:12px 22px;
-  margin:34px 0 0;padding:20px 24px;
-  background:var(--surface);border:1px solid var(--line);border-radius:4px;
-  font-size:var(--fs-small);line-height:var(--lh-small);
-  max-width:var(--measure-wide);
-}
-.notice b{color:var(--ink)}
-.notice span{color:var(--muted);max-width:none;flex:1 1 20em}
+.warn{margin:clamp(56px,8vw,120px) calc(-1*var(--gut)) 0;padding:clamp(40px,6vw,90px) var(--gut);background:var(--gold);color:var(--night);display:grid;grid-template-columns:repeat(3,1fr);gap:26px 4vw}
+.warn strong{grid-column:1/-1;font:700 clamp(40px,8.2vw,132px)/.88 var(--serif);letter-spacing:-.035em;text-wrap:balance;padding-bottom:.2em}
+[data-lang=zh] .warn strong{font-weight:900;line-height:1.12;font-size:clamp(32px,6.6vw,104px)}
+.warn p{hyphens:auto}
 
-.warn{
-  margin:0 0 34px;padding:22px 26px;
-  background:var(--b-tint);border:1px solid var(--b-line);
-  border-left:4px solid var(--b);border-radius:3px;
-  max-width:var(--measure-wide);
-  font-size:var(--fs-small);line-height:var(--lh-small);
-}
-.warn strong{display:block;color:var(--b);font-size:var(--fs-body);margin-bottom:10px}
-.warn p{margin:0;max-width:none;color:var(--ink)}
-.warn p + p{margin-top:12px}
+/* facing pages */
+.lanes{display:grid;grid-template-columns:1fr 1fr;margin:clamp(56px,8vw,120px) calc(-1*var(--gut)) 0}
+.lane{padding:44px clamp(18px,2.3vw,56px) 60px;background:var(--night);display:flex;flex-direction:column}
+.lane:last-child{background:var(--paper);color:var(--night)}
+.lane:last-child code{color:#5d4309}
+.lane-head{display:flex;flex-direction:column;gap:14px;border-bottom:1px solid currentColor;padding-bottom:22px}
+.chip{font:italic 500 22px/1 var(--serif);color:var(--gold)}.lane:last-child .chip{color:#775510}
+.lane-head h3{font-size:clamp(40px,5.8vw,92px);letter-spacing:-.03em;font-weight:700}
+[data-lang=zh] .lane-head h3{font-size:clamp(34px,4.6vw,72px);line-height:1.1;font-weight:900}
+.lane.long h3{font-size:clamp(32px,3.7vw,58px)!important}
+.lane-note{padding:16px 0 26px;flex:none}
+.block-bar{display:flex;justify-content:space-between;align-items:center;font:italic 500 18px/1 var(--serif);padding-bottom:14px}
+button.copy{font:600 18px/1 var(--serif);min-height:44px;padding:0 22px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}
+button.copy:hover,button.copy[data-done]{background:var(--gold);color:var(--night);border-color:var(--gold)}
+pre{margin:0;font:400 clamp(12.4px,.86vw,16px)/1.75 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;font-variant-numeric:normal}
 
-/* ---------- section ---------- */
-section{margin-top:88px}
-.sec-head{border-top:2px solid var(--ink);padding-top:22px;margin-bottom:34px}
-.sec-num{
-  font-family:var(--font-mono);font-size:var(--fs-micro);
-  color:var(--muted);letter-spacing:.1em;display:block;margin-bottom:12px;
-}
-.sec-head p{margin:16px 0 0;color:var(--muted);font-size:var(--fs-small);line-height:var(--lh-small);max-width:var(--measure-wide)}
+.steps-h{font-size:clamp(44px,7vw,112px);letter-spacing:-.035em;font-weight:700;margin:clamp(64px,9vw,130px) 0 36px}
+[data-lang=zh] .steps-h{font-weight:900;font-size:clamp(36px,5.4vw,84px)}
+.steps{list-style:none;counter-reset:s;columns:2;column-gap:6vw}
+.steps li{counter-increment:s;break-inside:avoid;padding:16px 0 26px 78px;position:relative;border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:8px;font:300 74px/.9 var(--serif);color:var(--gold);font-variant-numeric:lining-nums}
 
-/* ---------- role columns ---------- */
-.lanes{display:grid;gap:26px;grid-template-columns:1fr}
-@media (min-width:1000px){.lanes{grid-template-columns:1fr 1fr}}
+/* back matter */
+.back{position:relative;padding:clamp(72px,10vw,160px) var(--gut);background:var(--jungle)}
+.back h2{font-size:clamp(56px,14.5vw,250px);letter-spacing:-.045em;font-weight:700;line-height:.82;padding-top:.12em}
+[data-lang=zh] .back h2{font-weight:900;font-size:clamp(44px,11vw,190px);line-height:1.05}
+.back .sec-num{font:italic 500 24px/1 var(--serif);color:var(--gold)}
+.back .intro{max-width:34em;margin:28px 0 0}
+.paper{background:var(--paper);color:var(--night)}.paper code{color:#5d4309}.paper .sec-num{color:#775510}
+.limits{list-style:none;columns:2;column-gap:6vw;margin-top:56px;font-size:var(--small)}
+.limits li{break-inside:avoid;border-top:1px solid var(--night);padding:16px 0 32px}
+.limits>li>b{display:block;font:700 clamp(27px,2.6vw,38px)/1.02 var(--serif);margin-bottom:12px;text-wrap:balance}
+[data-lang=zh] .limits>li>b{font-weight:900;font-size:clamp(22px,2vw,29px);line-height:1.35}
 
-.lane{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-top:4px solid var(--role);
-  border-radius:3px;
-  display:flex;flex-direction:column;
-  overflow:hidden;
-}
-.lane.a{--role:var(--a);--role-tint:var(--a-tint);--role-line:var(--a-line)}
-.lane.b{--role:var(--b);--role-tint:var(--b-tint);--role-line:var(--b-line)}
-.lane.n{--role:var(--n);--role-tint:var(--n-tint);--role-line:var(--n-line)}
+/* film strip */
+.film{background:var(--night);position:relative}
+.film .pin{overflow:hidden;min-height:var(--vh);display:flex;flex-direction:column;justify-content:center;gap:4vh;padding:72px 0 24px}
+.js .film .pin{position:sticky;top:0;height:var(--vh)}
+.film h2{padding:.1em var(--gut) 0;font-size:min(13vw,20vh);letter-spacing:-.045em;line-height:.85;font-weight:700}
+[data-lang=zh] .film h2{font-weight:900;font-size:min(10vw,16vh);line-height:1.1}
+.film .intro{padding:0 var(--gut);max-width:40em}
+.strip{display:flex;width:max-content;padding:34px var(--gut);background:#000;position:relative}
+.strip::before,.strip::after{content:"";position:absolute;left:0;right:0;height:14px;top:10px;background:repeating-linear-gradient(90deg,var(--paper) 0 16px,transparent 16px 34px);opacity:.75}
+.strip::after{top:auto;bottom:10px}
+.strip button{width:min(66vw,400px);height:min(42vh,400px);border:0;border-right:8px solid #000;padding:20px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font:500 20px/1.25 var(--serif);cursor:pointer}
+.strip b{font:700 clamp(46px,5vw,70px)/.85 var(--serif);letter-spacing:-.03em}
+.strip button:focus-visible{outline-offset:-8px;outline-color:currentColor}
 
-.lane-head{padding:24px 26px 18px;display:flex;flex-wrap:wrap;gap:12px 14px;align-items:baseline}
-.chip{
-  font-family:var(--font-mono);font-size:var(--fs-micro);font-weight:500;
-  color:var(--role);background:var(--role-tint);border:1px solid var(--role-line);
-  padding:3px 10px;border-radius:3px;line-height:1.4;white-space:nowrap;
-}
-.lane-head h3{max-width:none}
-.lane-note{
-  padding:0 26px 18px;margin:0;color:var(--muted);
-  font-size:var(--fs-small);line-height:var(--lh-small);max-width:none;
-}
+/* specimen desk */
+.desk{position:relative;height:min(860px,96vh);margin:48px calc(-1*var(--gut)) 0;overflow:hidden;background:#cfc19c}
+.sheet{position:absolute;left:0;top:0;width:min(330px,62vw);aspect-ratio:1/1.414;padding:18px;background:#fffaf0;color:var(--night);box-shadow:0 2px 0 rgba(6,18,13,.25),12px 16px 0 rgba(6,18,13,.16);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;justify-content:space-between;transform-origin:50% 50%;overflow:hidden}
+.sheet:active{cursor:grabbing}.sheet.d{background:var(--jungle);color:var(--paper)}.sheet.g{background:var(--gold)}
+.sheet .n{font:500 20px/1.1 var(--serif)}.sheet .a{font-size:172px;line-height:.9;text-align:center;letter-spacing:-.04em;white-space:nowrap}
+.sheet .z{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.zoom{display:flex;gap:6px}.zoom button{width:44px;height:44px;background:none;border:1px solid currentColor;color:inherit;font:400 24px/1 var(--serif);cursor:pointer}
+.dl{list-style:none;margin-top:36px}
+.dl a{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;border-top:1px solid var(--night);padding:16px 0;color:inherit;text-decoration:none;font:600 clamp(28px,4.4vw,62px)/1 var(--serif);letter-spacing:-.02em}
+.dl a:hover{background:var(--gold)}.dl small{font:italic 500 19px/1 var(--serif);letter-spacing:0}
 
-/* ---------- copy block ---------- */
-.block{margin:0 22px 22px;border:1px solid var(--line-soft);border-radius:3px;background:var(--surface-2);display:flex;flex-direction:column;flex:1}
-.block-bar{
-  display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:10px 12px 10px 16px;border-bottom:1px solid var(--line-soft);
-}
-.block-bar span{
-  font-family:var(--font-mono);font-size:var(--fs-micro);color:var(--muted);letter-spacing:.04em;
-}
-button.copy{
-  font-family:var(--font-body);font-size:var(--fs-micro);font-weight:500;
-  color:var(--role,var(--n));background:transparent;
-  border:1px solid var(--role-line,var(--n-line));border-radius:3px;
-  padding:6px 14px;cursor:pointer;line-height:1.4;
-  transition:background .15s ease,color .15s ease;
-}
-button.copy:hover{background:var(--role-tint,var(--n-tint))}
-button.copy:focus-visible{outline:2px solid var(--role,var(--n));outline-offset:2px}
-button.copy[data-done="1"]{background:var(--role,var(--n));color:var(--surface);border-color:var(--role,var(--n))}
-pre{
-  margin:0;padding:20px 22px 24px;
-  font-family:var(--font-mono);font-size:var(--fs-small);line-height:1.72;
-  white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);
-  tab-size:2;
-}
+.talk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px 4vw;align-items:end;margin-top:64px;border-top:1px solid var(--line);padding-top:28px}
+.talk video{width:100%;aspect-ratio:16/9;background:#000;display:block}
+.talk h3{font-size:clamp(36px,4.2vw,68px);letter-spacing:-.03em;font-weight:700;margin-bottom:18px}
+[data-lang=zh] .talk h3{font-size:clamp(28px,3vw,46px);line-height:1.2;font-weight:900}
+.talk p{font-size:var(--small)}
 
-/* ---------- steps ---------- */
-.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:18px}
-.steps li{
-  counter-increment:s;position:relative;padding-left:56px;max-width:var(--measure-wide);
-  font-size:var(--fs-small);line-height:var(--lh-small);
-}
-.steps li::before{
-  content:counter(s,decimal-leading-zero);position:absolute;left:0;top:.15em;
-  font-family:var(--font-mono);font-size:var(--fs-micro);color:var(--muted);
-  border:1px solid var(--line);border-radius:3px;padding:2px 8px;line-height:1.4;
-}
-.steps code,.notice code,.limits code,p code{
-  font-family:var(--font-mono);font-size:.9em;
-  background:var(--n-tint);border:1px solid var(--line-soft);
-  padding:1px 6px;border-radius:3px;
-}
+.contact{background:var(--gold);color:var(--night)}
+.contact .sec-num,.contact a{color:var(--night)}
+.contact .go{display:block;width:max-content;max-width:100%;font:italic 600 clamp(32px,6vw,92px)/1.02 var(--serif);letter-spacing:-.03em;margin-top:32px;text-decoration-thickness:2px}
+.contact .go+.go{margin-top:16px}
+footer{border-top:1px solid var(--night);margin-top:72px;padding-top:20px;font-size:var(--small);display:grid;grid-template-columns:2fr 1fr;gap:20px 6vw}
 
-/* ---------- limits ---------- */
-.limits{display:grid;gap:0;margin:0;padding:0;list-style:none;max-width:var(--measure-wide)}
-.limits li{
-  max-width:none;display:grid;gap:6px 26px;grid-template-columns:1fr;
-  padding:22px 0;border-bottom:1px solid var(--line);
-  font-size:var(--fs-small);line-height:var(--lh-small);color:var(--muted);
+@media(max-width:860px){
+ .essay,.lanes,.warn,.notes,.talk,footer{grid-template-columns:minmax(0,1fr)}.steps,.limits{columns:1}
+ .hero h1{font-size:min(27vw,20vh)}.hero h1.zh-only{font-size:min(23.5vw,22vh)}.hero h1 .w:nth-child(2){padding-left:4vw}.hero h1 .w:nth-child(3),.hero h1.zh-only .w:nth-child(2){padding-left:0}
+ .herofoot{grid-template-columns:minmax(0,1fr)}.toc{font-size:18px;grid-template-columns:minmax(0,1fr)}.toc a{padding:8px 0}
+ .hero .lede{font-size:.92em;line-height:1.32}[data-lang=zh] .hero .lede{font-size:15px;line-height:1.65}
+ .steps li{padding-left:58px}.steps li::before{font-size:58px}
+ .essay p,.warn p{text-align:left}#where{display:none}.langbar{margin-left:auto}
 }
-@media (min-width:840px){.limits li{grid-template-columns:14em 1fr}}
-.limits li:first-child{border-top:1px solid var(--line)}
-.limits b{color:var(--ink);font-weight:700}
-
-footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:var(--muted);font-size:var(--fs-micro);line-height:1.7}
-
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:480px){.head .t{overflow:hidden;text-overflow:ellipsis}pre{font-size:13px}.sheet .a{font-size:118px}.sheet{padding:14px}.sheet .z{font-size:13px}}
+/* short screens and reduced motion: a plain stacked book */
+@media(max-height:560px),(prefers-reduced-motion:reduce){
+ .js .spread{position:relative;top:0}.js .spread+.spread{margin-top:0}.js .spread+.spread .gate{height:auto}
+ .js .spread+.spread .opener{position:relative}.js .leaf,.js .opener{opacity:1!important;transform:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *{animation:none!important;transition:none!important}#dots{display:none}
+ .js .mark .l{stroke-dashoffset:0}.js .mark .m{opacity:1;transform:none}
+ .film .pin{height:auto!important;position:static!important}.film .run{overflow-x:auto}
+}
 @media print{
-  body{font-size:11pt;line-height:1.5;background:#fff;color:#000}
-  h1{font-size:22pt}h2{font-size:16pt}h3{font-size:13pt}
-  pre{font-size:9pt}button.copy{display:none}
-  .lanes{grid-template-columns:1fr}
+ .head,#dots,.film,.desk,.talk,button.copy{display:none!important}
+ body,.opener,.matter,.back,.lane,.warn{background:#fff!important;color:#000!important}
+ .js .spread,.js .spread+.spread .opener{position:static!important}.js .spread+.spread{margin:0}.js .spread+.spread .gate{height:auto}
+ .opener{min-height:0;opacity:1!important;transform:none!important}.leaf{opacity:1!important;transform:none!important}
+ .mark,.roman{display:none!important}.lanes{display:block}pre{font-size:9pt}h1,h2,h2 *,h3,.warn strong{font-size:26pt!important;color:#000!important}
 }
 </style>
-
-<div class="wrap">
-
-<div class="langbar">
-  <button type="button" data-set-lang="zh" aria-pressed="true"><span>繁體中文</span></button>
-  <button type="button" data-set-lang="en" aria-pressed="false"><span>English</span></button>
-</div>
-
-<header>
-  <p class="eyebrow zh-only">Prompt 模板 · 繁體中文</p>
-  <p class="eyebrow en-only">Prompt templates · English</p>
-  <h1 class="zh-only">雙 Session 協作模板</h1>
-  <h1 class="en-only">Paired Session Prompts</h1>
-  <p class="lede zh-only">兩個 session 一起做事，靠的不是它們會自己協調，而是你一開始就給了不重疊的角色和固定的訊息格式。下面每一組都是成對的開場 prompt，貼進兩個視窗就能用。</p>
-  <p class="lede en-only">Two sessions work together not because they coordinate on their own, but because you handed them non-overlapping roles and a fixed message format up front. Each pair below is a set of opening prompts — paste one into each window.</p>
-  <div class="notice">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<canvas id="dots" aria-hidden="true"></canvas>
+<nav class="head">
+  <a class="t" href="#top"><span class="zh-only">雙 Session 協作模板</span><span class="en-only">Paired Session Prompts</span></a>
+  <span id="where" aria-hidden="true"></span>
+  <div class="langbar">
+    <button type="button" data-set-lang="zh" aria-pressed="true">繁體中文</button>
+    <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+  </div>
+</nav>
+<main>
+<div class="book">
+<div class="spread s0" id="top" data-head="目次|Contents"><div class="leaf">
+<header class="opener hero">
+  <h1 class="zh-only"><span class="w">雙 Session</span> <span class="w">協作模板</span></h1>
+  <h1 class="en-only"><span class="w">Paired</span> <span class="w">Session</span> <span class="w">Prompts</span></h1>
+  <div class="herofoot"><div><p class="eyebrow zh-only">Prompt 模板 · 繁體中文</p><p class="eyebrow en-only">Prompt templates · English</p><p class="lede zh-only">兩個 session 一起做事，靠的不是它們會自己協調，而是你一開始就給了不重疊的角色和固定的訊息格式。下面每一組都是成對的開場 prompt，貼進兩個視窗就能用。</p><p class="lede en-only">Two sessions work together not because they coordinate on their own, but because you handed them non-overlapping roles and a fixed message format up front. Each pair below is a set of opening prompts — paste one into each window.</p></div><ul class="toc"><li><a href="#ch1"><b>I</b><span class="zh-only">寫程式</span><span class="en-only">Code</span></a></li><li><a href="#ch2"><b>II</b><span class="zh-only">平行調查</span><span class="en-only">Research</span></a></li><li><a href="#ch3"><b>III</b><span class="zh-only">文件工作</span><span class="en-only">Writing</span></a></li><li><a href="#ch4"><b>IV</b><span class="zh-only">只有網頁版</span><span class="en-only">Web only</span></a></li></ul></div>
+</header>
+<div class="matter"><div class="notes">
     <span class="zh-only"><b>版本門檻</b>　Claude Code 跨會話訊息：macOS / Linux / WSL 2 需 v2.1.224 以上，原生 Windows 需 <b>v2.1.234</b> 以上。</span>
     <span class="en-only"><b>Version</b>　Cross-session messaging in Claude Code: v2.1.224+ on macOS / Linux / WSL 2, <b>v2.1.234+</b> on native Windows.</span>
     <span class="zh-only"><b>工具</b>　CLI：<code>ListAgents</code> / <code>SendMessage</code>，用名稱認人。桌面 app Code 模式：<code>mcp__ccd_session_mgmt__list_sessions</code> / <code>mcp__ccd_session_mgmt__send_message</code>，用 <code>session_id</code> 認人，不要拿 <code>ListAgents</code> 定址。訊息不打斷執行中的工具。何時被讀到因環境而異：CLI 在工具呼叫之間，桌面 app 實測是那一輪結束後。</span>
     <span class="en-only"><b>Tools</b>　CLI: <code>ListAgents</code> / <code>SendMessage</code>, addressed by name. Desktop app, Code mode: <code>mcp__ccd_session_mgmt__list_sessions</code> / <code>mcp__ccd_session_mgmt__send_message</code>, addressed by <code>session_id</code> — do not address by <code>ListAgents</code> there. A message never interrupts a running tool. When it is read differs: between tool calls on the CLI, only after the whole turn on the desktop app (measured).</span>
-  </div>
-</header>
-
-<section>
-  <div class="sec-head">
-    <span class="sec-num zh-only">情境一</span>
-    <span class="sec-num en-only">Scenario 1</span>
-    <h2 class="zh-only">寫程式：實作 session ＋ 審查 session</h2>
-    <h2 class="en-only">Code: an implementer session and a reviewer session</h2>
-    <p class="zh-only">兩個 Claude Code 開在同一個 repo。一個改檔案，另一個一行都不改。分開的價值在於審查者沒有「這是我剛寫的」這層立場，會真的去讀 diff。</p>
-    <p class="en-only">Two Claude Code windows on one repo. One edits files; the other edits nothing. The value of the split is that the reviewer has no stake in &ldquo;I just wrote that&rdquo;, so it actually reads the diff.</p>
-  </div>
-
+  </div></div>
+</div></div>
+<article class="spread s1" id="ch1" data-head="寫程式|Code">
+<div class="leaf">
+<div class="gate"><header class="opener">
+  <span class="roman" aria-hidden="true">I</span>
+  <span class="sec-num zh-only">情境一</span><span class="sec-num en-only">Scenario 1</span>
+  <svg class="mark" viewBox="0 0 200 200" aria-hidden="true"><g class="m" style="--d:0.0s;--from:translateX(60px)"><rect class="f" x="20" y="20" width="160" height="26"/></g><g class="m" style="--d:0.1s;--from:translateX(-60px)"><rect class="f" x="20" y="52" width="112" height="26"/></g><g class="m" style="--d:0.2s;--from:translateX(60px)"><rect class="f" x="20" y="84" width="136" height="26"/></g><g class="m" style="--d:0.30000000000000004s;--from:translateX(-60px)"><rect class="f" x="20" y="116" width="80" height="26"/></g><g class="m" style="--d:0.4s;--from:translateX(60px)"><rect class="f" x="20" y="148" width="160" height="26"/></g><g class="m" style="--d:0.7s;--from:rotate(-180deg) scale(.3)"><circle class="g" cx="140" cy="116" r="54"/><circle class="p" cx="140" cy="116" r="46"/><path class="g" d="M140 70a46 46 0 0 1 0 92z"/></g><path class="l" pathLength="1" d="M8 8h184v184H8z"/></svg>
+  <h2 class="zh-only"><span class="big">寫程式：</span><span class="rest">實作 session ＋ 審查 session</span></h2>
+  <h2 class="en-only"><span class="big">Code:</span> <span class="rest">an implementer session and a reviewer session</span></h2>
+</header></div>
+<div class="matter">
+  <div class="essay"><div><p class="zh-only">兩個 Claude Code 開在同一個 repo。一個改檔案，另一個一行都不改。分開的價值在於審查者沒有「這是我剛寫的」這層立場，會真的去讀 diff。</p><p class="en-only">Two Claude Code windows on one repo. One edits files; the other edits nothing. The value of the split is that the reviewer has no stake in &ldquo;I just wrote that&rdquo;, so it actually reads the diff.</p></div>
+  <figure class="plate"><svg viewBox="0 0 800 400" role="img" aria-label="Logo system"><rect x="0" y="0" width="400" height="400" fill="#f4ecd8"/><g transform="translate(60.0,60.0) scale(1.4)"><g><rect fill="#0b1f17" x="20" y="20" width="160" height="26"/></g><g><rect fill="#0b1f17" x="20" y="52" width="112" height="26"/></g><g><rect fill="#0b1f17" x="20" y="84" width="136" height="26"/></g><g><rect fill="#0b1f17" x="20" y="116" width="80" height="26"/></g><g><rect fill="#0b1f17" x="20" y="148" width="160" height="26"/></g><g><circle fill="#f4ecd8" cx="140" cy="116" r="54"/><circle fill="#2c5a43" cx="140" cy="116" r="46"/><path fill="#f4ecd8" d="M140 70a46 46 0 0 1 0 92z"/></g></g><path d="M40 40v320M40 40h320" stroke="#d3ab55" stroke-width=".7"/><path d="M72 40v320M40 72h320" stroke="#d3ab55" stroke-width=".7"/><path d="M104 40v320M40 104h320" stroke="#d3ab55" stroke-width=".7"/><path d="M136 40v320M40 136h320" stroke="#d3ab55" stroke-width=".7"/><path d="M168 40v320M40 168h320" stroke="#d3ab55" stroke-width=".7"/><path d="M200 40v320M40 200h320" stroke="#d3ab55" stroke-width=".7"/><path d="M232 40v320M40 232h320" stroke="#d3ab55" stroke-width=".7"/><path d="M264 40v320M40 264h320" stroke="#d3ab55" stroke-width=".7"/><path d="M296 40v320M40 296h320" stroke="#d3ab55" stroke-width=".7"/><path d="M328 40v320M40 328h320" stroke="#d3ab55" stroke-width=".7"/><path d="M360 40v320M40 360h320" stroke="#d3ab55" stroke-width=".7"/><rect x="400" y="0" width="200" height="200" fill="#0b1f17"/><g transform="translate(430.0,30.0) scale(0.7)"><g><rect fill="#d3ab55" x="20" y="20" width="160" height="26"/></g><g><rect fill="#d3ab55" x="20" y="52" width="112" height="26"/></g><g><rect fill="#d3ab55" x="20" y="84" width="136" height="26"/></g><g><rect fill="#d3ab55" x="20" y="116" width="80" height="26"/></g><g><rect fill="#d3ab55" x="20" y="148" width="160" height="26"/></g><g><circle fill="#0b1f17" cx="140" cy="116" r="54"/><circle fill="#f4ecd8" cx="140" cy="116" r="46"/><path fill="#0b1f17" d="M140 70a46 46 0 0 1 0 92z"/></g></g><rect x="600" y="0" width="200" height="200" fill="#d3ab55"/><g transform="translate(630.0,30.0) scale(0.7)"><g><rect fill="#0b1f17" x="20" y="20" width="160" height="26"/></g><g><rect fill="#0b1f17" x="20" y="52" width="112" height="26"/></g><g><rect fill="#0b1f17" x="20" y="84" width="136" height="26"/></g><g><rect fill="#0b1f17" x="20" y="116" width="80" height="26"/></g><g><rect fill="#0b1f17" x="20" y="148" width="160" height="26"/></g><g><circle fill="#d3ab55" cx="140" cy="116" r="54"/><circle fill="#f4ecd8" cx="140" cy="116" r="46"/><path fill="#d3ab55" d="M140 70a46 46 0 0 1 0 92z"/></g></g><rect x="400" y="200" width="200" height="200" fill="#2c5a43"/><g transform="translate(430.0,230.0) scale(0.7)"><g><rect fill="#f4ecd8" x="20" y="20" width="160" height="26"/></g><g><rect fill="#f4ecd8" x="20" y="52" width="112" height="26"/></g><g><rect fill="#f4ecd8" x="20" y="84" width="136" height="26"/></g><g><rect fill="#f4ecd8" x="20" y="116" width="80" height="26"/></g><g><rect fill="#f4ecd8" x="20" y="148" width="160" height="26"/></g><g><circle fill="#2c5a43" cx="140" cy="116" r="54"/><circle fill="#d3ab55" cx="140" cy="116" r="46"/><path fill="#2c5a43" d="M140 70a46 46 0 0 1 0 92z"/></g></g><rect x="600" y="200" width="200" height="200" fill="#f4ecd8"/><rect x="616" y="240" width="96" height="96" fill="#f4ecd8"/><g transform="translate(630.4,254.4) scale(0.33599999999999997)"><g><rect fill="#0b1f17" x="20" y="20" width="160" height="26"/></g><g><rect fill="#0b1f17" x="20" y="52" width="112" height="26"/></g><g><rect fill="#0b1f17" x="20" y="84" width="136" height="26"/></g><g><rect fill="#0b1f17" x="20" y="116" width="80" height="26"/></g><g><rect fill="#0b1f17" x="20" y="148" width="160" height="26"/></g><g><circle fill="#f4ecd8" cx="140" cy="116" r="54"/><circle fill="#2c5a43" cx="140" cy="116" r="46"/><path fill="#f4ecd8" d="M140 70a46 46 0 0 1 0 92z"/></g></g><rect x="712" y="264" width="48" height="48" fill="#f4ecd8"/><g transform="translate(719.2,271.2) scale(0.16799999999999998)"><g><rect fill="#0b1f17" x="20" y="20" width="160" height="26"/></g><g><rect fill="#0b1f17" x="20" y="52" width="112" height="26"/></g><g><rect fill="#0b1f17" x="20" y="84" width="136" height="26"/></g><g><rect fill="#0b1f17" x="20" y="116" width="80" height="26"/></g><g><rect fill="#0b1f17" x="20" y="148" width="160" height="26"/></g><g><circle fill="#f4ecd8" cx="140" cy="116" r="54"/><circle fill="#2c5a43" cx="140" cy="116" r="46"/><path fill="#f4ecd8" d="M140 70a46 46 0 0 1 0 92z"/></g></g><rect x="762" y="276" width="24" height="24" fill="#f4ecd8"/><g transform="translate(765.6,279.6) scale(0.08399999999999999)"><g><rect fill="#0b1f17" x="20" y="20" width="160" height="26"/></g><g><rect fill="#0b1f17" x="20" y="52" width="112" height="26"/></g><g><rect fill="#0b1f17" x="20" y="84" width="136" height="26"/></g><g><rect fill="#0b1f17" x="20" y="116" width="80" height="26"/></g><g><rect fill="#0b1f17" x="20" y="148" width="160" height="26"/></g><g><circle fill="#f4ecd8" cx="140" cy="116" r="54"/><circle fill="#2c5a43" cx="140" cy="116" r="46"/><path fill="#f4ecd8" d="M140 70a46 46 0 0 1 0 92z"/></g></g></svg><figcaption class="zh-only">圖一　標誌系統。長條是實作者寫下的行，圓是審查者的眼：它蓋在程式碼上，但不改動任何一行。</figcaption><figcaption class="en-only">Fig. 1. Logo system. The bars are lines the implementer writes; the disc is the reviewer’s eye. It sits over the code and changes none of it.</figcaption></figure></div>
+  
   <div class="lanes">
     <div class="lane a">
       <div class="lane-head"><span class="chip">Session A</span><h3 class="zh-only">實作者</h3><h3 class="en-only">Implementer</h3></div>
@@ -483,9 +476,8 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
       </div>
     </div>
   </div>
-
-  <h3 class="zh-only" style="margin:52px 0 22px">啟動順序</h3>
-  <h3 class="en-only" style="margin:52px 0 22px">Start-up order</h3>
+  <h3 class="steps-h zh-only">啟動順序</h3>
+  <h3 class="steps-h en-only">Start-up order</h3>
   <ol class="steps zh-only">
     <li>先確認版本。原生 Windows 需要 <code>v2.1.234</code> 以上，用 <code>claude --version</code> 檢查。</li>
     <li>開第一個視窗、<code>cd</code> 到 repo，貼上「實作者」那段，接著描述這一輪要做的事。</li>
@@ -500,18 +492,21 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
     <li>From then on, talk only to the implementer. Review comments are pushed to it, so you read them in that one window.</li>
     <li>When you stop, tell the implementer to notify the reviewer that the round is over, so it is not left waiting. On v2.1.236 or later, subscribe with <code>SendMessage</code>'s <code>notify_when_idle</code> instead — one notice when that session next goes idle, at no token cost to it.</li>
   </ol>
-</section>
-
-<section>
-  <div class="sec-head">
-    <span class="sec-num zh-only">情境二</span>
-    <span class="sec-num en-only">Scenario 2</span>
-    <h2 class="zh-only">平行調查多個 repo，共寫一份 Excel</h2>
-    <h2 class="en-only">Research several repos in parallel into one spreadsheet</h2>
-    <p class="zh-only">每個 session 查一個 repo，結果要進同一份表。這組跟前面兩組不同——問題不在意見衝突，在同一個檔案被兩邊寫。</p>
-    <p class="en-only">Each session investigates one repo and the results go into a single workbook. This pair differs from the others: the problem is not conflicting opinions, it is two sessions writing one file.</p>
-  </div>
-
+</div>
+</div>
+</article>
+<article class="spread s2" id="ch2" data-head="平行調查|Research">
+<div class="leaf">
+<div class="gate"><header class="opener">
+  <span class="roman" aria-hidden="true">II</span>
+  <span class="sec-num zh-only">情境二</span><span class="sec-num en-only">Scenario 2</span>
+  <svg class="mark" viewBox="0 0 200 200" aria-hidden="true"><path class="l" pathLength="1" d="M44 30 C100 30 90 100 150 100"/><path class="l" pathLength="1" d="M44 100 C100 100 90 100 150 100"/><path class="l" pathLength="1" d="M44 170 C100 170 90 100 150 100"/><g class="m" style="--d:0.1s;--from:translateX(-70px) rotate(-30deg)"><rect class="p" x="8" y="8" width="44" height="44"/></g><g class="m" style="--d:0.25s;--from:translateX(-70px) rotate(-30deg)"><rect class="p" x="8" y="78" width="44" height="44"/></g><g class="m" style="--d:0.4s;--from:translateX(-70px) rotate(-30deg)"><rect class="p" x="8" y="148" width="44" height="44"/></g><g class="m" style="--d:0.8s;--from:scale(0)"><rect class="f" x="112" y="62" width="80" height="76"/></g></svg>
+  <h2 class="zh-only"><span class="big">平行調查</span><span class="rest">多個 repo，共寫一份 Excel</span></h2>
+  <h2 class="en-only"><span class="big">Research</span> <span class="rest">several repos in parallel into one spreadsheet</span></h2>
+</header></div>
+<div class="matter">
+  <div class="essay"><div><p class="zh-only">每個 session 查一個 repo，結果要進同一份表。這組跟前面兩組不同——問題不在意見衝突，在同一個檔案被兩邊寫。</p><p class="en-only">Each session investigates one repo and the results go into a single workbook. This pair differs from the others: the problem is not conflicting opinions, it is two sessions writing one file.</p></div>
+  <figure class="plate"><svg viewBox="0 0 800 520" role="img" aria-label="Packaging"><rect width="800" height="520" fill="#d3ab55"/><path d="M0 430h800v90H0z" fill="#b88f3d"/><path d="M40 330h150l46 -27.599999999999998h-150z" fill="#fffaf0"/><path d="M190 330l46 -27.599999999999998v100l-46 27.599999999999998z" fill="#cfc19c"/><path d="M40 330h150v100h-150z" fill="#f4ecd8"/><text x="54" y="382" font-size="29" fill="#0b1f17" font-weight="700">one.csv</text><path d="M68 212h150l46 -27.599999999999998h-150z" fill="#fffaf0"/><path d="M218 212l46 -27.599999999999998v100l-46 27.599999999999998z" fill="#cfc19c"/><path d="M68 212h150v100h-150z" fill="#f4ecd8"/><text x="82" y="264" font-size="29" fill="#0b1f17" font-weight="700">two.csv</text><path d="M96 94h150l46 -27.599999999999998h-150z" fill="#fffaf0"/><path d="M246 94l46 -27.599999999999998v100l-46 27.599999999999998z" fill="#cfc19c"/><path d="M96 94h150v100h-150z" fill="#f4ecd8"/><text x="110" y="146" font-size="29" fill="#0b1f17" font-weight="700">three.csv</text><path d="M330 150h300l110 -66.0h-300z" fill="#2c5a43"/><path d="M630 150l110 -66.0v300l-110 66.0z" fill="#06120d"/><path d="M330 150h300v300h-300z" fill="#0b1f17"/><text x="352" y="300" font-size="150" fill="#d3ab55" font-weight="700" letter-spacing="-7">xlsx</text><text x="354" y="352" font-size="38" fill="#f4ecd8" font-style="italic">one writer</text><path d="M352 400h256" stroke="#d3ab55"/></svg><figcaption class="zh-only">圖二　包裝。調查者各裝各的小盒；只有匯總者能封最後那個大箱。</figcaption><figcaption class="en-only">Fig. 2. Packaging. Each investigator fills a small box of its own; only the aggregator seals the carton.</figcaption></figure></div>
   <div class="warn">
     <strong class="zh-only">先講結論：不要讓兩個 session 同時寫同一個 .xlsx</strong>
     <strong class="en-only">The conclusion first: never let two sessions write the same .xlsx</strong>
@@ -522,7 +517,6 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
     <p class="zh-only"><b>第二條同樣重要：資料走檔案，訊息只送信號。</b>只要有一個 session 把調查結果列在對話裡、或塞進訊息內容，你就得人工轉貼。結果一律寫到共用<b>絕對路徑</b>下的檔案，訊息只說「完成了，路徑在這」——這招不管 SendMessage 有沒有開都成立。</p>
     <p class="en-only"><b>The second rule matters as much: data goes through files, messages carry signals.</b> The moment one session lists its findings in the conversation or stuffs them into a message, you are relaying by hand. Results always go to a file at a shared <b>absolute path</b>; the message says only &ldquo;done, here is the path&rdquo; — which holds whether or not SendMessage is available.</p>
   </div>
-
   <div class="lanes">
     <div class="lane a">
       <div class="lane-head"><span class="chip">Session A ×N</span><h3 class="zh-only">調查者</h3><h3 class="en-only">Investigator</h3></div>
@@ -782,9 +776,8 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
       </div>
     </div>
   </div>
-
-  <h3 class="zh-only" style="margin:52px 0 22px">開始之前</h3>
-  <h3 class="en-only" style="margin:52px 0 22px">Before you start</h3>
+  <h3 class="steps-h zh-only">開始之前</h3>
+  <h3 class="steps-h en-only">Before you start</h3>
   <ol class="steps zh-only">
     <li><b>把 session 名稱改成含 repo 名。</b>兩個 session 都叫「專案概況了解」的話，<code>ListAgents</code> 列出來會是兩個同名項目，訊息很容易送錯人。改成「case-hub 調查」「ssdc-hr-assistant 調查」。</li>
     <li>先開匯總 session，讓它把 category 清單定下來，再開調查 session。<b>清單先定好</b>是這套流程唯一真正省時間的地方——事後統一分類比重查一遍還慢。</li>
@@ -797,18 +790,22 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
     <li>Each investigator <code>cd</code>s to its own repo, but <code>out/</code> points at one shared folder so the aggregator can read it.</li>
     <li>Want two sessions rather than three? Fold the aggregator role into one investigator, but require it to <b>finish its own csv and confirm the other has reported done before it starts writing the workbook</b>.</li>
   </ol>
-</section>
-
-<section>
-  <div class="sec-head">
-    <span class="sec-num zh-only">情境三</span>
-    <span class="sec-num en-only">Scenario 3</span>
-    <h2 class="zh-only">文件工作：起草 session ＋ 審稿 session</h2>
-    <h2 class="en-only">Writing: a drafter session and an editor session</h2>
-    <p class="zh-only">同樣的結構換一種產出。這組在兩個 Cowork session、或兩個 Claude Code 視窗都能用——只要兩邊看得到同一個資料夾。</p>
-    <p class="en-only">The same structure with a different output. This pair works with two Cowork sessions or two Claude Code windows — as long as both see the same folder.</p>
-  </div>
-
+</div>
+</div>
+</article>
+<article class="spread s3" id="ch3" data-head="文件工作|Writing">
+<div class="leaf">
+<div class="gate"><header class="opener">
+  <span class="roman" aria-hidden="true">III</span>
+  <span class="sec-num zh-only">情境三</span><span class="sec-num en-only">Scenario 3</span>
+  <svg class="mark" viewBox="0 0 200 200" aria-hidden="true"><g class="m" style="--d:0.1s;--from:rotate(-180deg)"><path class="f" d="M100 10a90 90 0 0 0 0 180z"/></g><g class="m" style="--d:0.35s;--from:rotate(180deg)"><path class="p" d="M104 28a90 90 0 0 1 0 180z" transform="translate(0,-18)"/></g><g class="m" style="--d:0.9s;--from:translateY(-60px)"><path class="g" d="M100 74l34 66h-14l-20-40-20 40H66z"/></g><circle class="l" pathLength="1" cx="101" cy="100" r="97"/></svg>
+  <h2 class="zh-only"><span class="big">文件工作：</span><span class="rest">起草 session ＋ 審稿 session</span></h2>
+  <h2 class="en-only"><span class="big">Writing:</span> <span class="rest">a drafter session and an editor session</span></h2>
+</header></div>
+<div class="matter">
+  <div class="essay"><div><p class="zh-only">同樣的結構換一種產出。這組在兩個 Cowork session、或兩個 Claude Code 視窗都能用——只要兩邊看得到同一個資料夾。</p><p class="en-only">The same structure with a different output. This pair works with two Cowork sessions or two Claude Code windows — as long as both see the same folder.</p></div>
+  <figure class="plate"><svg viewBox="0 0 800 1000" role="img" aria-label="Poster: v1, v2, v3"><rect width="800" height="1000" fill="#f4ecd8"/><path d="M0 640h800v360H0z" fill="#d3ab55"/><text x="-20" y="330" font-size="430" fill="#cfc19c" font-weight="700" letter-spacing="-24">v1</text><text x="150" y="600" font-size="470" fill="#2c5a43" font-weight="700" letter-spacing="-26">v2</text><text x="250" y="915" font-size="560" fill="#0b1f17" font-weight="700" letter-spacing="-32">v3</text><text x="40" y="960" font-size="46" fill="#0b1f17" font-style="italic" font-weight="600">Never overwrite.</text></svg><figcaption class="zh-only">圖三　海報。每一版都留檔；審稿者要能比對，前一版就不能消失。</figcaption><figcaption class="en-only">Fig. 3. Poster. Every version stays on file; an editor who has to compare cannot work from a draft that is gone.</figcaption></figure></div>
+  
   <div class="lanes">
     <div class="lane a">
       <div class="lane-head"><span class="chip">Session A</span><h3 class="zh-only">起草者</h3><h3 class="en-only">Drafter</h3></div>
@@ -1037,20 +1034,25 @@ Below, ListAgents / SendMessage mean whichever tool your environment provides.
       </div>
     </div>
   </div>
-</section>
-
-<section>
-  <div class="sec-head">
-    <span class="sec-num zh-only">情境四</span>
-    <span class="sec-num en-only">Scenario 4</span>
-    <h2 class="zh-only">只有網頁版：人肉中繼</h2>
-    <h2 class="en-only">Web only: you are the relay</h2>
-    <p class="zh-only">claude.ai 的兩個對話彼此看不見，只能你手動搬運。這時候重點不是 prompt 有多厲害，而是交接格式要固定——不然第二個對話每次都在猜前情。</p>
-    <p class="en-only">Two claude.ai conversations cannot see each other, so you carry everything across by hand. What matters here is not how clever the prompt is but that the handoff format is fixed — otherwise the second conversation guesses at the backstory every time.</p>
-  </div>
-
+  
+</div>
+</div>
+</article>
+<article class="spread s4" id="ch4" data-head="只有網頁版|Web only">
+<div class="leaf">
+<div class="gate"><header class="opener">
+  <span class="roman" aria-hidden="true">IV</span>
+  <span class="sec-num zh-only">情境四</span><span class="sec-num en-only">Scenario 4</span>
+  <svg class="mark" viewBox="0 0 200 200" aria-hidden="true"><circle class="l" pathLength="1" cx="52" cy="100" r="48"/><circle class="l" pathLength="1" cx="148" cy="100" r="48"/><path class="l" pathLength="1" d="M52 52C80 6 120 6 148 52M148 148c-28 46-68 46-96 0"/><g class="m" style="--d:0.2s;--from:translateX(-50px)"><circle class="p" cx="52" cy="100" r="26"/></g><g class="m" style="--d:0.35s;--from:translateX(50px)"><circle class="f" cx="148" cy="100" r="26"/></g><g class="m" style="--d:0.8s;--from:rotate(-120deg)"><rect class="p" x="82" y="4" width="36" height="24"/><rect class="f" x="82" y="172" width="36" height="24"/></g></svg>
+  <h2 class="zh-only"><span class="big">只有網頁版：</span><span class="rest">人肉中繼</span></h2>
+  <h2 class="en-only"><span class="big">Web only:</span> <span class="rest">you are the relay</span></h2>
+</header></div>
+<div class="matter">
+  <div class="essay"><div><p class="zh-only">claude.ai 的兩個對話彼此看不見，只能你手動搬運。這時候重點不是 prompt 有多厲害，而是交接格式要固定——不然第二個對話每次都在猜前情。</p><p class="en-only">Two claude.ai conversations cannot see each other, so you carry everything across by hand. What matters here is not how clever the prompt is but that the handoff format is fixed — otherwise the second conversation guesses at the backstory every time.</p></div>
+  <figure class="plate"><svg viewBox="0 0 800 520" role="img" aria-label="Type design: A and B"><rect width="800" height="520" fill="#f4ecd8"/><path d="M0 110h800M0 410h800" stroke="#0b1f17" stroke-width="1"/><path d="M0 228h800M0 448h800" stroke="#2c5a43" stroke-dasharray="4 6"/><text x="28" y="410" font-size="476" fill="#0b1f17" font-weight="700">A</text><text x="472" y="410" font-size="476" fill="none" font-weight="700" stroke="#0b1f17" stroke-width="2">B</text><path d="M352 268h84m-20-18l22 18-22 18" fill="none" stroke="#8a6414" stroke-width="5"/><text x="28" y="98" font-size="22" fill="#0b1f17" font-style="italic">cap height</text><text x="28" y="436" font-size="22" fill="#0b1f17" font-style="italic">baseline</text><text x="28" y="490" font-size="36" fill="#0b1f17" font-weight="600">Round:  Goal:  Reader:  Settled:</text></svg><figcaption class="zh-only">圖四　字體設計。A 是實心、B 是外框：第二個對話只看得到你搬過去的那一部分，其餘是空的。</figcaption><figcaption class="en-only">Fig. 4. Type design. A is solid, B is an outline: the second conversation holds only what you carried across, and the rest is empty.</figcaption></figure></div>
+  
   <div class="lanes">
-    <div class="lane b">
+    <div class="lane b long">
       <div class="lane-head"><span class="chip zh-only">對話 B</span><span class="chip en-only">Conversation B</span><h3 class="zh-only">審稿對話的開場</h3><h3 class="en-only">Opening for the review conversation</h3></div>
       <p class="lane-note zh-only">開一個新對話，先貼這段，再貼草稿。</p>
       <p class="lane-note en-only">Open a new conversation, paste this, then paste the draft.</p>
@@ -1090,7 +1092,7 @@ I will paste the draft next and tell you who the reader is.</pre>
       </div>
     </div>
 
-    <div class="lane n">
+    <div class="lane n long">
       <div class="lane-head"><span class="chip zh-only">交接卡</span><span class="chip en-only">Handoff card</span><h3 class="zh-only">兩邊搬運時貼在最前面</h3><h3 class="en-only">Paste this at the top of every handoff</h3></div>
       <p class="lane-note zh-only">每次跨對話搬東西都補上這張卡，省掉重複解釋。</p>
       <p class="lane-note en-only">Attach this card to every handoff so you stop re-explaining.</p>
@@ -1126,9 +1128,8 @@ Open questions: &lt;undecided items, or "none"&gt;
       </div>
     </div>
   </div>
-
-  <h3 class="zh-only" style="margin:52px 0 22px">網頁版可以省力的地方</h3>
-  <h3 class="en-only" style="margin:52px 0 22px">What makes the web version less work</h3>
+  <h3 class="steps-h zh-only">網頁版可以省力的地方</h3>
+  <h3 class="steps-h en-only">What makes the web version less work</h3>
   <ol class="steps zh-only">
     <li>把兩個對話放進同一個 <b>Project</b>。共用的背景資料、風格規範、專案文件放在 Project 知識庫，兩邊都讀得到，交接卡就只需要寫本輪的部分。</li>
     <li>記憶在 claude.ai 對話與<b>雲端執行</b>的 Cowork session 之間共通；<b>在你電腦本機執行</b>的 Cowork session 不使用記憶，那種情況一律靠交接卡。</li>
@@ -1139,16 +1140,12 @@ Open questions: &lt;undecided items, or "none"&gt;
     <li>Memory is shared between claude.ai conversations and Cowork sessions running <b>in the cloud</b>. Cowork sessions running <b>locally on your machine</b> do not use memory — there, the handoff card is all you have.</li>
     <li>Do not let the review conversation run long. Still going after three rounds usually means the outline was never settled; rewriting the outline beats continuing to patch.</li>
   </ol>
-</section>
+</div>
+</div>
+</article>
+</div>
 
-<section>
-  <div class="sec-head">
-    <span class="sec-num zh-only">附錄</span>
-    <span class="sec-num en-only">Appendix</span>
-    <h2 class="zh-only">會踩到的幾件事</h2>
-    <h2 class="en-only">Things that bite</h2>
-  </div>
-  <ul class="limits zh-only">
+<section class="back paper" id="appendix" data-head="附錄|Appendix"><span class="sec-num zh-only">附錄</span><span class="sec-num en-only">Appendix</span><h2 class="zh-only">會踩到的幾件事</h2><h2 class="en-only">Things that bite</h2><ul class="limits zh-only">
     <li><b>桌面 app 沒有 SendMessage</b><span>桌面 app 的 Code 模式送訊息工具叫 <code>mcp__ccd_session_mgmt__send_message</code>，而且認的是 <code>session_id</code> 不是名稱。看到「SendMessage 不存在」先用 ToolSearch 搜 send_message，多數時候是名字不同，不是功能沒開。</span></li>
     <li><b>認人：桌面 app 只用 list_sessions</b><span>大多數同名不會發生：取一個已被佔用的名字，Claude Code 會把名字留給先來者、把你的改成變體；只有對方跑舊版、或名字是 Claude Code 自動生成時才會留存——也就是說會撞到的是兩個都沒被命名的 session。真的撞上時也不會靜默送錯，Claude Code 會加上短識別碼消歧，代價是多一次往返。桌面 app 完全相反：<code>ListAgents</code> 的名稱和中括號 ref 都換不到 <code>session_id</code>，替自己設標題也不會改變它的顯示（實測過），所以那邊直接只用 <code>list_sessions</code>——標題、cwd、最後活動時間和 id 都在同一列。分不出來時的順序是：<b>對方標題可辨 → <code>search_session_transcripts</code> 搜只有他才有的字串 → 問使用者</b>。設自己的標題是為了讓「對方」認得出你，對你找對方沒有幫助。</span></li>
     <li><b>共用檔案沒有鎖</b><span>跨會話訊息不是檔案鎖。兩個 session 各自寫同一份 .xlsx / .docx / .sqlite，後寫的整份蓋掉先寫的。共用檔案一律指定單一寫入者，其他人只產出中繼檔。</span></li>
@@ -1163,8 +1160,7 @@ Open questions: &lt;undecided items, or "none"&gt;
     <li><b>畫面看到的 ≠ 模型收到的</b><span>壓縮事件檢視會依時間戳把訊息插進逐字稿，所以還被扣住、尚未送達的訊息看起來就像已經到了。要判斷是否真的送達，看 session 自己的紀錄（user row 與前一輪的 stop reason），不是看畫面。兩個 session 對著畫面比對，可能會對雙方模型都沒看過的事達成共識。</span></li>
     <li><b>審查者會漂移</b><span>幾輪之後審查 session 容易開始順手幫忙寫程式。在它的 prompt 裡明寫「不修改任何檔案」，並在它越界時當場指出來。</span></li>
     <li><b>不要開到三個以上</b><span>兩個 session 的訊息量還在可讀範圍。三個以上，你會花更多時間讀它們互相講話，不如自己動手。</span></li>
-  </ul>
-  <ul class="limits en-only">
+  </ul><ul class="limits en-only">
     <li><b>The desktop app has no SendMessage</b><span>In the desktop app's Code mode the send tool is <code>mcp__ccd_session_mgmt__send_message</code>, and it takes a <code>session_id</code> rather than a name. When a session reports &ldquo;SendMessage does not exist&rdquo;, ToolSearch for send_message first — usually the name differs, the feature is not switched off.</span></li>
     <li><b>Addressing: on the desktop app, use list_sessions only</b><span>Most name collisions never happen: take a name a live session already holds and Claude Code leaves it with that session and renames yours to a variant. A shared name survives only when the other session runs an older version, or when the name was auto-generated — so the collision you hit is between two sessions nobody named. One that does survive is disambiguated rather than silently confused: Claude Code appends a short identifier and addresses by that, costing a round trip. The desktop app is the reverse: neither the <code>ListAgents</code> name nor its bracketed ref converts to a <code>session_id</code>, and setting your own title does not change what it displays (tested). Use <code>list_sessions</code> alone there — title, cwd, last activity and id are all in one row. When two rows look alike, work in this order: <b>a recognisable title on the other side → <code>search_session_transcripts</code> for a string only it would have → ask the user</b>. Titling yourself is how <i>others</i> find you; it does nothing to help you find them.</span></li>
     <li><b>Shared files have no lock</b><span>Cross-session messaging is not a file lock. Two sessions writing the same .xlsx / .docx / .sqlite means the later write replaces the whole earlier one. Name a single writer for any shared file; everyone else produces intermediate files.</span></li>
@@ -1179,65 +1175,181 @@ Open questions: &lt;undecided items, or "none"&gt;
     <li><b>What the screen shows is not what the model received</b><span>A compressed event view interleaves messages by timestamp, so one still held and undelivered appears in the transcript as though it had arrived. Deciding whether a message landed means reading the session's own record — the user row and the preceding stop reason — not the rendered view. Two sessions comparing screens can agree on something neither model ever saw.</span></li>
     <li><b>Reviewers drift</b><span>After a few rounds a reviewer starts helpfully writing code. Its prompt says &ldquo;you modify no files&rdquo; for that reason; call it out the moment it crosses the line.</span></li>
     <li><b>Do not run three or more</b><span>Two sessions produce a readable amount of traffic. Past that you spend more time reading them talk to each other than doing the work.</span></li>
-  </ul>
+  </ul></section>
+
+<section class="film" id="palette" data-head="色票|Palette"><div class="pin">
+  <h2 class="zh-only">八格顏色</h2><h2 class="en-only">Eight frames</h2>
+  <p class="intro zh-only">往下捲，底片就往前走。點一格可複製色碼。</p><p class="intro en-only">Scroll down and the film advances. Select a frame to copy its hex value.</p>
+  <div class="run"><div class="strip"><button type="button" style="background:#0b1f17;color:#f4ecd8"><b><span class="zh-only">叢林</span><span class="en-only">Jungle</span></b><span><span class="zh-only">內頁底色</span><span class="en-only">The page</span><br><span class="hex">#0b1f17</span></span></button><button type="button" style="background:#06120d;color:#f4ecd8"><b><span class="zh-only">夜</span><span class="en-only">Night</span></b><span><span class="zh-only">Session A 的那一頁</span><span class="en-only">Session A’s page</span><br><span class="hex">#06120d</span></span></button><button type="button" style="background:#123126;color:#f4ecd8"><b><span class="zh-only">樹冠</span><span class="en-only">Canopy</span></b><span><span class="zh-only">章節開頁</span><span class="en-only">Chapter openers</span><br><span class="hex">#123126</span></span></button><button type="button" style="background:#2c5a43;color:#f4ecd8"><b><span class="zh-only">苔</span><span class="en-only">Moss</span></b><span><span class="zh-only">圖版陰影</span><span class="en-only">Plate shadows</span><br><span class="hex">#2c5a43</span></span></button><button type="button" style="background:#d3ab55;color:#06120d"><b><span class="zh-only">鎏金</span><span class="en-only">Gilt</span></b><span><span class="zh-only">標題、線條與警告</span><span class="en-only">Titles, rules, warnings</span><br><span class="hex">#d3ab55</span></span></button><button type="button" style="background:#efd9a0;color:#06120d"><b><span class="zh-only">淡金</span><span class="en-only">Pale leaf</span></b><span><span class="zh-only">程式碼與圖說</span><span class="en-only">Code and captions</span><br><span class="hex">#efd9a0</span></span></button><button type="button" style="background:#cfc19c;color:#06120d"><b><span class="zh-only">沙</span><span class="en-only">Sand</span></b><span><span class="zh-only">樣張桌面</span><span class="en-only">The specimen desk</span><br><span class="hex">#cfc19c</span></span></button><button type="button" style="background:#f4ecd8;color:#06120d"><b><span class="zh-only">紙</span><span class="en-only">Paper</span></b><span><span class="zh-only">內文與 Session B 的那一頁</span><span class="en-only">Text, and Session B’s page</span><br><span class="hex">#f4ecd8</span></span></button></div></div>
+</div></section>
+
+<section class="back paper" id="specimens" data-head="字體樣張|Type specimens">
+  <h2 class="zh-only">字體樣張</h2><h2 class="en-only">Type specimens</h2>
+  <p class="intro zh-only">這一頁用到的四款字。拖動樣張；用雙指縮放，或按 ＋ －。每款都有可下載的 PDF，樣張文字取自這裡的 prompt。</p><p class="intro en-only">The four faces this page is set in. Drag a sheet; pinch it, or use + and −, to resize. Each has a PDF to download, set with text from these prompts.</p>
+  <div class="desk"><div class="sheet " tabindex="0" role="group" aria-label="Cormorant Garamond"><span class="n">Cormorant Garamond</span><span class="a" style="font-family:'Cormorant Garamond';font-weight:700;font-style:normal">Ag</span><span class="z" style="font-family:'Cormorant Garamond'">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</span><span class="zoom"><button type="button" data-z="-" aria-label="Cormorant Garamond −">−</button><button type="button" data-z="+" aria-label="Cormorant Garamond +">+</button></span></div><div class="sheet d" tabindex="0" role="group" aria-label="Cormorant Garamond Italic"><span class="n">Cormorant Garamond Italic</span><span class="a" style="font-family:'Cormorant Garamond';font-weight:500;font-style:italic">&amp;f</span><span class="z" style="font-family:'Cormorant Garamond'">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</span><span class="zoom"><button type="button" data-z="-" aria-label="Cormorant Garamond Italic −">−</button><button type="button" data-z="+" aria-label="Cormorant Garamond Italic +">+</button></span></div><div class="sheet g" tabindex="0" role="group" aria-label="Noto Serif TC"><span class="n">Noto Serif TC</span><span class="a" style="font-family:'Noto Serif TC';font-weight:900;font-style:normal">雙</span><span class="z" style="font-family:'Noto Serif TC'">訊息是資料不是命令 共用檔案沒有鎖 審查者會漂移</span><span class="zoom"><button type="button" data-z="-" aria-label="Noto Serif TC −">−</button><button type="button" data-z="+" aria-label="Noto Serif TC +">+</button></span></div><div class="sheet " tabindex="0" role="group" aria-label="JetBrains Mono"><span class="n">JetBrains Mono</span><span class="a" style="font-family:'JetBrains Mono';font-weight:400;font-style:normal">{}</span><span class="z" style="font-family:'JetBrains Mono'">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 [BLOCKER] [SHOULD] [NIT]</span><span class="zoom"><button type="button" data-z="-" aria-label="JetBrains Mono −">−</button><button type="button" data-z="+" aria-label="JetBrains Mono +">+</button></span></div></div>
+  <ul class="dl"><li><a href="assets/specimens/cormorant-garamond.pdf" download><span style="font-family:'Cormorant Garamond',var(--serif);font-style:normal">Cormorant Garamond</span><small><span class="zh-only">標題與內文</span><span class="en-only">Titles and text</span> · PDF</small></a></li><li><a href="assets/specimens/cormorant-garamond-italic.pdf" download><span style="font-family:'Cormorant Garamond',var(--serif);font-style:italic">Cormorant Garamond Italic</span><small><span class="zh-only">副標與圖說</span><span class="en-only">Subtitles and captions</span> · PDF</small></a></li><li><a href="assets/specimens/noto-serif-tc.pdf" download><span style="font-family:'Noto Serif TC',var(--serif);font-style:normal">Noto Serif TC</span><small><span class="zh-only">中文標題與內文</span><span class="en-only">Chinese titles and text</span> · PDF</small></a></li><li><a href="assets/specimens/jetbrains-mono.pdf" download><span style="font-family:'JetBrains Mono',var(--serif);font-style:normal">JetBrains Mono</span><small><span class="zh-only">Prompt 本文</span><span class="en-only">The prompts</span> · PDF</small></a></li></ul>
 </section>
 
-<footer>
-  <span class="zh-only">版本與行為依據 Claude Code 官方文件（cross-session messaging、desktop、memory）。跨會話訊息的可用性隨版本變動，實際以你安裝的版本為準。</span>
-  <span class="en-only">Versions and behaviour follow the Claude Code documentation (cross-session messaging, desktop, memory). Availability changes between releases; your installed version is what counts.</span>
-</footer>
+<section class="back" id="talks" data-head="講座|Lectures and talks">
+  <h2 class="zh-only">講座</h2><h2 class="en-only">Lectures &amp; talks</h2>
+  <p class="intro zh-only">兩段無聲動畫，把 README 裡最難用文字說清楚的兩件事畫出來。沒有講者，也沒有現場錄影。</p><p class="intro en-only">Two silent animations of the two things in the README that are hardest to explain in words. No speaker, no live recording.</p>
+  <div class="talk"><div><video class="zh-only" controls playsinline preload="none" poster="assets/talks/overwrite-zh.jpg" src="assets/talks/overwrite-zh.mp4"></video><video class="en-only" controls playsinline preload="none" poster="assets/talks/overwrite-en.jpg" src="assets/talks/overwrite-en.mp4"></video></div><div><h3 class="zh-only">兩個人寫，一份檔案</h3><h3 class="en-only">Two writers, one file</h3><p class="zh-only">兩個 session 同時存同一份 .xlsx，後存的把先存的整份蓋掉，沒有錯誤訊息。接著是修法：各寫各的中繼檔，由一個 session 獨佔寫入。</p><p class="en-only">Two sessions save the same .xlsx. The later save replaces the earlier one whole, with no error. Then the fix: each writes its own intermediate file and one session owns the final write.</p></div></div><div class="talk"><div><video class="zh-only" controls playsinline preload="none" poster="assets/talks/delivery-zh.jpg" src="assets/talks/delivery-zh.mp4"></video><video class="en-only" controls playsinline preload="none" poster="assets/talks/delivery-en.jpg" src="assets/talks/delivery-en.mp4"></video></div><div><h3 class="zh-only">訊息什麼時候被讀到</h3><h3 class="en-only">When a message is read</h3><p class="zh-only">對方正在執行時送出一則訊息。依官方文件，CLI 在兩次工具呼叫之間讀取；桌面 app 的 Code 模式要等整輪結束（2026-09-08 實測，取樣 43 次送達）。</p><p class="en-only">A message sent while the other session is mid-turn. The CLI, per its documentation, reads it between tool calls; the desktop app’s Code mode waits for the whole turn to end (measured 2026-09-08, 43 deliveries sampled).</p></div></div>
+</section>
 
-</div>
-
+<section class="back contact" id="contact" data-head="聯絡|Contact">
+  <h2 class="zh-only">聯絡</h2><h2 class="en-only">Contact</h2>
+  <p class="intro zh-only">發現哪一句寫錯，或在你的環境測出不同結果，請開 issue。</p><p class="intro en-only">If a sentence here is wrong, or your environment behaves differently, open an issue.</p>
+  <a class="go" href="https://github.com/rita112025-cpu/claude-dual-session-prompts/issues"><span class="zh-only">開一個 issue</span><span class="en-only">Open an issue</span></a>
+  <a class="go" href="https://github.com/rita112025-cpu/claude-dual-session-prompts"><span class="zh-only">看原始碼</span><span class="en-only">Read the source</span></a>
+  <footer><div><span class="zh-only">版本與行為依據 Claude Code 官方文件（cross-session messaging、desktop、memory）。跨會話訊息的可用性隨版本變動，實際以你安裝的版本為準。</span><span class="en-only">Versions and behaviour follow the Claude Code documentation (cross-session messaging, desktop, memory). Availability changes between releases; your installed version is what counts.</span></div><p class="zh-only">MIT License。Copyright © 2026 cycheng-max。以 Cormorant Garamond、Noto Serif TC、JetBrains Mono 排版。</p><p class="en-only">MIT License. Copyright © 2026 cycheng-max. Set in Cormorant Garamond, Noto Serif TC and JetBrains Mono.</p></footer>
+</section>
+</main>
 <script>
-(function(){
-  var TITLES = { zh: '雙 Session 協作模板', en: 'Paired Session Prompts' };
-  var root = document.documentElement;
-  function apply(lang){
-    root.setAttribute('data-lang', lang);
-    root.setAttribute('lang', lang === 'zh' ? 'zh-Hant' : 'en');
-    document.title = TITLES[lang];
-    document.querySelectorAll('[data-set-lang]').forEach(function(b){
-      b.setAttribute('aria-pressed', String(b.getAttribute('data-set-lang') === lang));
-    });
-    try { localStorage.setItem('dsp-lang', lang); } catch (e) { /* private mode */ }
-  }
-  var saved = null;
-  try { saved = localStorage.getItem('dsp-lang'); } catch (e) { /* ignore */ }
-  if (saved !== 'zh' && saved !== 'en') {
-    saved = (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
-  }
-  apply(saved);
-  document.querySelectorAll('[data-set-lang]').forEach(function(b){
-    b.addEventListener('click', function(){ apply(b.getAttribute('data-set-lang')); });
-  });
-})();
+{
+const root=document.documentElement,$=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),shortScreen=matchMedia('(max-height:560px)');
+const TITLES={zh:'雙 Session 協作模板',en:'Paired Session Prompts'};
 
-function fallbackCopy(text, done){
-  var ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ }
-  ta.remove();
+/* hero lettering: six entrances, cycled across the letters */
+for(const h of $$('.hero h1')){
+  let i=0;h.setAttribute('aria-label',h.textContent.trim());
+  for(const w of $$('.w',h)){
+    w.setAttribute('aria-hidden','true');
+    const letters=[...w.textContent];w.textContent='';
+    for(const c of letters){const e=document.createElement('i');e.textContent=c===' '?'\u00a0':c;e.style.setProperty('--i',i);e.style.animationName='k'+i%6;w.append(e);i++}
+  }
 }
-document.querySelectorAll('button.copy').forEach(function(btn){
-  btn.addEventListener('click', function(){
-    var pre = btn.closest('.block').querySelector('pre');
-    var text = pre.textContent;
-    var done = function(){
-      var en = btn.closest('.block').classList.contains('en-only');
-      btn.textContent = en ? 'Copied' : '已複製';
-      btn.setAttribute('data-done','1');
-      setTimeout(function(){ btn.textContent = en ? 'Copy' : '複製'; btn.removeAttribute('data-done'); }, 1800);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text, done); });
-    } else {
-      fallbackCopy(text, done);
-    }
+
+/* language */
+function apply(lang){
+  root.dataset.lang=lang;root.lang=lang==='zh'?'zh-Hant':'en';document.title=TITLES[lang];
+  $$('[data-set-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.setLang===lang)));
+  $$('video').forEach(v=>v.pause());
+  try{localStorage.setItem('dsp-lang',lang)}catch(e){/* private mode */}
+  layout();
+}
+
+/* spreads: pin the outgoing one, cross-fade the incoming one over it */
+const spreads=$$('.spread'),film=$('.film'),run=$('.run'),strip=$('.strip'),where=$('#where');
+const heads=$$('[data-head]');
+let vh=1,travel=0,x=0,ticking=false,raf=0;
+const flat=()=>calm.matches||shortScreen.matches;
+function layout(){
+  const o=$('.hero');vh=Math.round(parseFloat(getComputedStyle(o).minHeight))||innerHeight;
+  spreads.forEach((s,i)=>s.style.setProperty('--pin',i<spreads.length-1?Math.min(0,vh-s.offsetHeight)+'px':'auto'));
+  travel=calm.matches?0:Math.max(0,strip.offsetWidth-innerWidth);
+  film.style.height=travel?vh+travel+'px':'';
+  if(!travel)strip.style.transform='';
+  paint();
+}
+/* an overlapped spread counts as current once it is half faded in */
+const current=()=>heads.findLast(h=>h.getBoundingClientRect().top<vh*(spreads.indexOf(h)>0&&!flat()?-.5:.5));
+function paint(){
+  ticking=false;
+  spreads.forEach((s,i)=>{
+    const mark=$('.mark',s);if(!i)return;
+    const p=flat()?(s.getBoundingClientRect().top<vh*.6?1:0):Math.min(1,Math.max(0,-s.getBoundingClientRect().top/vh));
+    const op=$('.opener',s),prev=$('.leaf',spreads[i-1]);
+    op.style.opacity=p;op.style.transform=p<1?`translateX(${(1-p)*7}vw)`:'';op.style.pointerEvents=p>.5?'':'none';
+    if(p>0&&p<1){prev.style.transform=`translateX(${-p*4}vw)`}else prev.style.transform='';
+    if(p>.4)mark.classList.add('is-in');else if(p===0)mark.classList.remove('is-in');
+  });
+  const now=current();
+  if(now)where.textContent=now.dataset.head.split('|')[root.dataset.lang==='zh'?0:1];
+  if(travel&&!raf)raf=requestAnimationFrame(glide);
+}
+function glide(){
+  const t=Math.min(travel,Math.max(0,-film.getBoundingClientRect().top));
+  x+=(t-x)*.2;if(Math.abs(t-x)<.4)x=t;
+  strip.style.transform=`translateX(${-x}px)`;
+  raf=x===t?0:requestAnimationFrame(glide);
+}
+const ask=()=>{if(!ticking){ticking=true;requestAnimationFrame(paint)}};
+addEventListener('scroll',ask,{passive:true});addEventListener('resize',layout);
+[calm,shortScreen].forEach(m=>m.addEventListener('change',layout));
+
+/* a pinned spread reports its pinned position, so chapter links measure unpinned */
+function go(id,smooth){
+  const el=document.getElementById(id);if(!el)return false;
+  root.classList.add('measure');
+  let y=el.getBoundingClientRect().top+scrollY;const i=spreads.indexOf(el);
+  root.classList.remove('measure');
+  if(i>0&&!flat())y+=vh;
+  scrollTo({top:Math.ceil(y),behavior:smooth&&!calm.matches&&Math.abs(y-scrollY)<vh*3?'smooth':'instant'});return true;
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[href^="#"]');if(!a)return;
+  if(go(a.hash.slice(1),true)){e.preventDefault();history.replaceState(null,'',a.hash)}
+});
+
+/* copy */
+function put(text,done){
+  const old=()=>{const t=document.createElement('textarea');t.value=text;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();try{if(document.execCommand('copy'))done()}catch(e){/* ignore */}t.remove()};
+  navigator.clipboard?.writeText?navigator.clipboard.writeText(text).then(done,old):old();
+}
+$$('button.copy').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.closest('.block'),en=k.classList.contains('en-only');
+  put($('pre',k).textContent,()=>{b.textContent=en?'Copied':'已複製';b.dataset.done=1;setTimeout(()=>{b.textContent=en?'Copy':'複製';delete b.dataset.done},1800)});
+}));
+$$('button',strip).forEach(b=>{
+  const h=$('.hex',b),v=h.textContent;
+  b.addEventListener('click',()=>put(v,()=>{h.textContent=root.dataset.lang==='zh'?'已複製':'Copied';setTimeout(()=>h.textContent=v,1400)}));
+  b.addEventListener('focus',()=>{
+    if(!b.matches(':focus-visible')||!travel)return;
+    run.scrollLeft=0;$('.pin').scrollLeft=0;
+    scrollTo({top:film.getBoundingClientRect().top+scrollY+Math.min(travel,b.offsetLeft-20),behavior:'instant'});
   });
 });
+
+/* specimen desk: drag with one pointer, pinch with two, ctrl+wheel for trackpads */
+const desk=$('.desk'),sheets=$$('.sheet');let z=sheets.length;
+const st=sheets.map(()=>({x:0,y:0,s:1,r:0}));
+const set=i=>{const o=st[i],e=sheets[i],W=desk.clientWidth,H=desk.clientHeight,k=60;
+  o.s=Math.min(2.4,Math.max(.5,o.s));
+  o.x=Math.min(W-k,Math.max(k-e.offsetWidth,o.x));o.y=Math.min(H-k,Math.max(k-e.offsetHeight,o.y));
+  e.style.transform=`translate(${o.x}px,${o.y}px) rotate(${o.r}deg) scale(${o.s})`};
+function deal(){
+  const W=desk.clientWidth,H=desk.clientHeight,w=sheets[0].offsetWidth,h=sheets[0].offsetHeight,n=sheets.length;
+  sheets.forEach((e,i)=>{const wide=W>800,t=i/(n-1);
+    Object.assign(st[i],{s:1,r:[-4,3,-2,5][i],x:wide?W*.035+t*(W*.93-w):16+(i%2)*(W-w-32),y:wide?(i%2?.5:.12)*(H-h)+10:20+t*(H-h-40)});set(i)});
+}
+let lastW=0;new ResizeObserver(()=>{if(desk.clientWidth!==lastW){lastW=desk.clientWidth;deal()}}).observe(desk);
+sheets.forEach((e,i)=>{
+  const pts=new Map();const front=()=>e.style.zIndex=++z;
+  e.addEventListener('pointerdown',v=>{if(v.target.closest('button'))return;front();e.setPointerCapture(v.pointerId);pts.set(v.pointerId,[v.clientX,v.clientY])});
+  e.addEventListener('pointermove',v=>{
+    const a=pts.get(v.pointerId);if(!a)return;const b=[v.clientX,v.clientY],n=pts.size;
+    if(n>1){const q=[...pts].find(([id])=>id!==v.pointerId)[1],d=p=>Math.hypot(p[0]-q[0],p[1]-q[1]);st[i].s*=d(b)/Math.max(1,d(a))}
+    st[i].x+=(b[0]-a[0])/n;st[i].y+=(b[1]-a[1])/n;pts.set(v.pointerId,b);set(i)});
+  for(const t of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(t,v=>pts.delete(v.pointerId));
+  e.addEventListener('wheel',v=>{if(!v.ctrlKey&&!v.metaKey)return;v.preventDefault();front();st[i].s*=Math.exp(-v.deltaY*.008);set(i)},{passive:false});
+  e.addEventListener('keydown',v=>{
+    const k=v.key,o=st[i];if(k==='ArrowLeft')o.x-=20;else if(k==='ArrowRight')o.x+=20;else if(k==='ArrowUp')o.y-=20;else if(k==='ArrowDown')o.y+=20;else if(k==='+'||k==='=')o.s*=1.1;else if(k==='-')o.s/=1.1;else return;
+    v.preventDefault();front();set(i)});
+  $$('button',e).forEach(b=>b.addEventListener('click',()=>{front();st[i].s*=b.dataset.z==='+'?1.2:1/1.2;set(i)}));
+});
+
+/* risograph dots: snapped to a halftone grid, 600 at most */
+if(matchMedia('(pointer:fine)').matches){
+  const c=$('#dots'),g=c.getContext('2d'),dots=new Map(),G=9;let on=0,dpr=1;
+  const size=()=>{dpr=Math.min(2,devicePixelRatio||1);c.width=innerWidth*dpr;c.height=innerHeight*dpr};size();addEventListener('resize',size);
+  const draw=()=>{g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,innerWidth,innerHeight);
+    for(const[k,d]of dots){d.a-=.016;if(d.a<=0){dots.delete(k);continue}g.fillStyle=`rgba(190,140,45,${d.a*.55})`;g.beginPath();g.arc(d.x,d.y,d.r*(.4+.6*d.a),0,7);g.fill()}
+    on=dots.size?requestAnimationFrame(draw):0};
+  addEventListener('pointermove',e=>{if(calm.matches||e.pointerType==='touch')return;
+    for(let i=-2;i<3;i++)for(let j=-2;j<3;j++){const X=(Math.round(e.clientX/G)+i)*G+(j&1?G/2:0),Y=(Math.round(e.clientY/G)+j)*G,q=Math.hypot(X-e.clientX,Y-e.clientY);
+      if(q>20)continue;const k=X+','+Y;if(!dots.has(k)&&dots.size>=600)dots.delete(dots.keys().next().value);dots.set(k,{x:X,y:Y,r:3.4*(1-q/26),a:1})}
+    if(!on)on=requestAnimationFrame(draw)},{passive:true});
+}
+
+let saved=null;try{saved=localStorage.getItem('dsp-lang')}catch(e){/* ignore */}
+if(saved!=='zh'&&saved!=='en')saved=(navigator.language||'').toLowerCase().startsWith('zh')?'zh':'en';
+apply(saved);
+$$('[data-set-lang]').forEach(b=>b.addEventListener('click',()=>{
+  const id=current()?.id;apply(b.dataset.setLang);if(id&&id!=='top')go(id)}));
+const ro=new ResizeObserver(layout);spreads.forEach(s=>ro.observe(s));
+addEventListener('load',()=>{layout();if(location.hash)go(location.hash.slice(1))});
+}
 </script>
+</body>
+</html>
